@@ -655,3 +655,35 @@ main h2 {
   font-size: 0.85rem;
   color: var(--ink-soft);
 }
+
+/* ============================================================
+   GAME PAGE — per-card rating rows
+   ============================================================ */
+.rate-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.rate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.rate-row--cut { opacity: 0.75; }
+.rate-row__name { font-weight: 600; flex: 1 1 12rem; }
+.rate-row__choices { display: flex; gap: 0.25rem; }
+.rate-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.rate-choice:has(input:checked) { border-color: var(--ink); font-weight: 600; }
+.rate-choice--good:has(input:checked) { background: color-mix(in srgb, var(--mana-g) 20%, transparent); }
+.rate-choice--bad:has(input:checked) { background: color-mix(in srgb, var(--mana-r) 20%, transparent); }
+.rate-choice--replace:has(input:checked) { background: color-mix(in srgb, var(--mana-b) 20%, transparent); }
+.rate-row__note { flex: 2 1 14rem; min-width: 0; }

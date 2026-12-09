@@ -1,0 +1,42 @@
+<main>
+  <p><a href="/game-records">&larr; Match history</a></p>
+  <h1>{{#if deck}}<a href="/decks/{{deck._id}}">{{deck.name}}</a>{{else}}Game{{/if}}</h1>
+  <p class="deck-meta">
+    <span class="result-{{game.result}}">{{game.result}}</span>
+    &middot; {{formatDate game.createdAt}}
+    &middot; vs {{formatOpponents game.opponents}}
+  </p>
+  <p class="row-actions">
+    <a href="/game-records/{{game._id}}/edit">Edit game</a>
+    <a href="/game-records/{{game._id}}/delete">Delete game</a>
+  </p>
+
+  <section class="deck-cards-view">
+    <h2>Rate cards</h2>
+    {{#if rows.length}}
+      <p class="matchup-note">Rate or add a note for any cards that stood out. Leave the rest blank.</p>
+      <form action="/game-records/{{game._id}}/cards" method="POST">
+        <ul class="rate-list">
+          {{#each rows}}
+            <li class="rate-row{{#if this.cut}} rate-row--cut{{/if}}">
+              <span class="rate-row__name">{{this.name}}{{#if this.cut}} <em>(no longer in deck)</em>{{/if}}</span>
+              <span class="rate-row__choices" role="radiogroup" aria-label="Rating for {{this.name}}">
+                {{#each ../ratings}}
+                  <label class="rate-choice rate-choice--{{#if this}}{{this}}{{else}}none{{/if}}">
+                    <input type="radio" name="cards[{{../scryfallId}}][rating]" value="{{this}}" {{#if (eq this ../rating)}}checked{{/if}} />
+                    {{#if this}}{{this}}{{else}}&mdash;{{/if}}
+                  </label>
+                {{/each}}
+              </span>
+              <input type="text" class="rate-row__note" name="cards[{{this.scryfallId}}][note]" value="{{this.note}}"
+                     maxlength="500" placeholder="Note" aria-label="Note for {{this.name}}" />
+            </li>
+          {{/each}}
+        </ul>
+        <button type="submit" class="submit-button">Save ratings</button>
+      </form>
+    {{else}}
+      <p>No cards in this deck yet.{{#if deck}} <a href="/decks/{{deck._id}}/cards">Add some in Manage Cards</a>.{{/if}}</p>
+    {{/if}}
+  </section>
+</main>

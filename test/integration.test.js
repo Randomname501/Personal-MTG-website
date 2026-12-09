@@ -101,6 +101,7 @@ test('logging a game shows it in match history', async () => {
     result: 'win',
   });
   assert.equal(log.status, 302);
+  assert.match(log.location, /^\/game-records\/[0-9a-f]{24}$/);
 
   const history = await request('GET', '/game-records');
   assert.equal(history.status, 200);

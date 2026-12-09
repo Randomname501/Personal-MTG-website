@@ -1,7 +1,8 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Deck, GameRecord, GAME_RESULTS, MAX_OPPONENTS, opponentList } from '../models/index.js';
+import { Deck, GameRecord, GAME_RESULTS, MAX_OPPONENTS, CARD_RATINGS, opponentList } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { parseCardNotes } from '../lib/cardPerformance.js';
 
 const router = express.Router();
 
@@ -97,13 +98,69 @@ router.post('/game-records', requireAuth, async (req, res, next) => {
     // Silently ignore invalid quick-log input, matching prior behavior.
     if (!input) return res.redirect('/dashboard');
 
-    await GameRecord.create({
+    const record = await GameRecord.create({
       user: req.currentUser._id,
       deck: input.deck._id,
       opponents: input.opponents,
       result: input.result,
     });
-    res.redirect('/dashboard');
+    // Straight to the game page, so cards can be rated while the game is fresh.
+    res.redirect(`/game-records/${record._id}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The game page: header plus the deck's full card list, each card with an
+// optional rating and note. Cards rated on this game but since cut from the
+// deck are listed after, so their verdicts are never silently lost.
+router.get('/game-records/:id', requireAuth, async (req, res, next) => {
+  try {
+    const record = await findOwnedRecord(req.params.id, req.currentUser._id);
+    if (!record) return res.status(404).render('404', { title: 'Not Found' });
+    const deck = await Deck.findOne({ _id: record.deck, owner: req.currentUser._id }).lean();
+
+    const notes = new Map((record.cardNotes || []).map((n) => [n.scryfallId, n]));
+    const deckCards = [...(deck?.cards || [])].sort(
+      (a, b) => (a.typeLine || '').localeCompare(b.typeLine || '') || a.name.localeCompare(b.name)
+    );
+    const toRow = (scryfallId, name, cut) => {
+      const n = notes.get(scryfallId);
+      return { scryfallId, name, cut, rating: n?.rating || '', note: n?.note || '' };
+    };
+    const inDeck = new Set(deckCards.map((c) => c.scryfallId));
+    const rows = [
+      ...deckCards.map((c) => toRow(c.scryfallId, c.name, false)),
+      ...[...notes.values()].filter((n) => !inDeck.has(n.scryfallId)).map((n) => toRow(n.scryfallId, n.name, true)),
+    ];
+
+    res.render('gameDetail', {
+      title: deck ? `Game — ${deck.name}` : 'Game',
+      game: {
+        _id: record._id.toString(),
+        createdAt: record.createdAt,
+        result: record.result,
+        opponents: opponentList(record),
+      },
+      deck,
+      rows,
+      ratings: ['', ...CARD_RATINGS],
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Save the game page: replaces this game's card notes with the submitted set.
+router.post('/game-records/:id/cards', requireAuth, async (req, res, next) => {
+  try {
+    const record = await findOwnedRecord(req.params.id, req.currentUser._id);
+    if (!record) return res.status(404).render('404', { title: 'Not Found' });
+    const deck = await Deck.findOne({ _id: record.deck, owner: req.currentUser._id }).lean();
+
+    record.cardNotes = parseCardNotes(req.body, deck?.cards ?? [], record.cardNotes);
+    await record.save();
+    res.redirect(`/game-records/${record._id}`);
   } catch (err) {
     next(err);
   }
@@ -161,6 +218,8 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
       });
     }
 
+    // Ratings belong to the old deck's cards; a different deck starts clean.
+    if (!input.deck._id.equals(record.deck)) record.cardNotes = [];
     record.deck = input.deck._id;
     record.opponents = input.opponents;
     // Saving migrates a legacy record forward; drop the superseded field.
