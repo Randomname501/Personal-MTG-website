@@ -456,16 +456,7 @@ main h2 {
 
 .deck-meta { color: var(--ink-soft); margin-bottom: 1.5rem; }
 
-.deck-stats {
-  background: #fbf8ef;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 1.3rem 1.5rem;
-  margin-bottom: 1.4rem;
-  box-shadow: var(--shadow-card);
-}
 .big-winrate { font-family: 'Cinzel', serif; font-size: 1.5rem; margin-bottom: 1rem; }
-.big-winrate span { color: var(--ink-soft); font-size: 1rem; }
 
 /* Horizontal stat bars: a track with a server-sized fill. */
 .bar-row {
@@ -484,11 +475,8 @@ main h2 {
   border-radius: 999px;
   overflow: hidden;
 }
-.bar--inline { display: inline-block; width: 4rem; vertical-align: middle; }
 .bar__fill { display: block; height: 100%; border-radius: 999px; }
 .bar__fill--win { background: var(--mana-g); }
-.bar__fill--loss { background: var(--mana-r); }
-.bar__fill--draw { background: var(--gold); }
 .bar-val { font-size: 0.85rem; font-weight: 600; }
 
 .matchup-table { width: 100%; border-collapse: collapse; }
@@ -678,8 +666,6 @@ main h2 {
 @media (max-width: 860px) {
   .cardlist__note-preview { left: 50%; bottom: auto; top: 100%; transform: translateX(-50%); }
 }
-.group-toggle { color: var(--ink-soft); font-size: 0.9rem; margin: 0; }
-.group-toggle a[aria-current="true"] { font-weight: 700; text-decoration: none; color: inherit; }
 .current-commander { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
 .current-commander img { width: 4rem; border-radius: 4px; box-shadow: var(--shadow-card); }
 @media (max-width: 520px) {
@@ -689,13 +675,6 @@ main h2 {
 }
 
 .deck-cards-view { margin-bottom: 1.6rem; }
-.deck-cards-view__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
 
 /* ============================================================
    OPPONENT FIELDSETS  (quick-log form and edit form)
@@ -726,12 +705,6 @@ main h2 {
 }
 .opponent-row legend::after { content: " " counter(opponent); }
 
-.matchup-note {
-  margin-bottom: 0.8rem;
-  font-size: 0.85rem;
-  color: var(--ink-soft);
-}
-
 /* =====================================================   GAME PAGE — rating pop-up controls
    ============================================================ */
 .rate-row__choices { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.9rem; }
@@ -756,19 +729,6 @@ main h2 {
 /* ============================================================
    CARD POP-UPS  (native popover: deck history + game rating)
    ============================================================ */
-.card-link {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  text-decoration: underline dotted var(--ink-soft);
-  text-underline-offset: 3px;
-}
-.card-link:hover, .card-link:focus-visible { color: var(--gold); }
 .card-pop {
   width: min(32rem, calc(100vw - 2rem));
   max-height: 80vh;

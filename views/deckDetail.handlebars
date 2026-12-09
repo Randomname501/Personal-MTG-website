@@ -123,7 +123,33 @@
                             {{#if this.replace}}<span class="card-rating--replace"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{this.replace}}</span>{{/if}}
                           </span>
                         {{/if}}
-                        {{#if (and ../../isOwner this.scryfallId)}}{{> cardHistoryPopover deckId=../../deck._id}}{{/if}}
+                        {{#if (and ../../isOwner this.scryfallId)}}
+                          {{!-- Owner only: this card's ratings and notes from every game, plus its deck note and proxies. --}}
+                          <div popover id="card-pop-{{this.scryfallId}}" class="card-pop">
+                            <div class="card-pop__head">
+                              <h3>{{this.name}}</h3>
+                              <button type="button" class="card-pop__close" popovertarget="card-pop-{{this.scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
+                            </div>
+                            {{#if this.note}}<p class="card-pop__deck-note">📝 {{this.note}}</p>{{/if}}
+                            {{#if this.proxies}}<p class="card-pop__tally">{{this.proxies}} of {{this.quantity}} proxied</p>{{/if}}
+                            <p class="card-pop__tally">{{this.good}} good &middot; {{this.bad}} bad &middot; {{this.replace}} replace</p>
+                            {{#if this.notes.length}}
+                              <ul class="card-pop__notes">
+                                {{#each this.notes}}
+                                  <li>
+                                    <a href="/game-records/{{this.gameId}}">{{formatDate this.date}}</a>
+                                    <span class="result-{{this.result}}">{{this.result}}</span>
+                                    {{#if this.rating}}<strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}</strong>{{/if}}
+                                    {{#if this.note}}<span>{{this.note}}</span>{{/if}}
+                                  </li>
+                                {{/each}}
+                              </ul>
+                            {{else}}
+                              <p class="card-pop__empty">Not rated in any game yet. Open a game from Match History to rate it.</p>
+                            {{/if}}
+                            <p><a href="/decks/{{../../deck._id}}/cards/{{this.scryfallId}}/note" class="db-btn">Deck note &amp; proxies</a></p>
+                          </div>
+                        {{/if}}
                       </li>
                     {{/each}}
                   </ul>
