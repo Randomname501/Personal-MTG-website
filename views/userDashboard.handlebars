@@ -37,27 +37,6 @@
   </section>
 
   <section class="deck-section">
-    <h2>Tracked Decks</h2>
-    <div class="deck-grid">
-      {{#each trackedDecks}}
-        <div class="deck-card">
-          {{#if this.commanderImageUrl}}
-            <img class="deck-card__commander" src="{{this.commanderImageUrl}}" alt="{{this.commander}}" />
-          {{/if}}
-          <h3><a href="/decks/{{this._id}}">{{this.name}}</a></h3>
-          <p>Format: {{this.format}}</p>
-          <form action="/decks/{{this._id}}/untrack" method="POST">
-            <input type="hidden" name="back" value="/dashboard" />
-            <button type="submit" class="button cancel-button">Untrack</button>
-          </form>
-        </div>
-      {{else}}
-        <p>You aren't tracking any decks yet.</p>
-      {{/each}}
-    </div>
-  </section>
-
-  <section class="deck-section">
     <div class="deck-section__head">
       <h2>Enter Game Records</h2>
       <a href="/game-records">View match history</a>

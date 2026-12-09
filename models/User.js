@@ -19,13 +19,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    // Decks this user follows but does not own (the dashboard's "Tracked Decks").
-    trackedDecks: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Deck',
-      },
-    ],
   },
   { timestamps: true }
 );

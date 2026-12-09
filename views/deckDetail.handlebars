@@ -10,18 +10,6 @@
       <h2>Cards ({{cardCount}})</h2>
       {{#if isOwner}}
         <a href="/decks/{{deck._id}}/cards" class="button">Manage Cards</a>
-      {{else}}
-        {{#if isTracked}}
-          <form action="/decks/{{deck._id}}/untrack" method="POST" style="display:inline">
-            <input type="hidden" name="back" value="/decks/{{deck._id}}" />
-            <button type="submit" class="button cancel-button">Untrack</button>
-          </form>
-        {{else}}
-          <form action="/decks/{{deck._id}}/track" method="POST" style="display:inline">
-            <input type="hidden" name="back" value="/decks/{{deck._id}}" />
-            <button type="submit" class="button">Track</button>
-          </form>
-        {{/if}}
       {{/if}}
     </div>
     {{#if deck.cards.length}}
@@ -87,54 +75,4 @@
     </section>
   {{/if}}
 
-  {{#if stats.trend.length}}
-    <section class="deck-stats">
-      <h2>Weekly win rate</h2>
-      {{#each stats.trend}}
-        <div class="bar-row">
-          <span class="bar-label">{{this.week}}</span>
-          <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
-          <span class="bar-val">{{this.winRate}}% ({{this.games}})</span>
-        </div>
-      {{/each}}
-    </section>
-  {{/if}}
-
-  {{#if deck.cards.length}}
-    <section class="deck-breakdown">
-      <h2>Card breakdown</h2>
-      <div class="breakdown-groups">
-        <div class="breakdown-group">
-          <h3>Mana curve</h3>
-          {{#each insights.manaCurve}}
-            <div class="bar-row">
-              <span class="bar-label">{{this.bucket}}</span>
-              <span class="bar"><span class="bar__fill bar__fill--count" style="width: {{this.pct}}%"></span></span>
-              <span class="bar-val">{{this.count}}</span>
-            </div>
-          {{/each}}
-        </div>
-        <div class="breakdown-group">
-          <h3>Colors</h3>
-          {{#each insights.colors}}
-            <div class="bar-row">
-              <span class="bar-label">{{this.color}}</span>
-              <span class="bar"><span class="bar__fill bar__fill--mana-{{this.color}}" style="width: {{this.pct}}%"></span></span>
-              <span class="bar-val">{{this.count}}</span>
-            </div>
-          {{/each}}
-        </div>
-        <div class="breakdown-group">
-          <h3>Types</h3>
-          {{#each insights.types}}
-            <div class="bar-row">
-              <span class="bar-label">{{this.type}}</span>
-              <span class="bar"><span class="bar__fill bar__fill--count" style="width: {{this.pct}}%"></span></span>
-              <span class="bar-val">{{this.count}}</span>
-            </div>
-          {{/each}}
-        </div>
-      </div>
-    </section>
-  {{/if}}
 </main>

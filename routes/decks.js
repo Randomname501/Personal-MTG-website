@@ -1,9 +1,8 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Deck, DECK_FORMATS, MTG_COLORS, User } from '../models/index.js';
+import { Deck, DECK_FORMATS, MTG_COLORS } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getDeckStats } from '../lib/stats.js';
-import { getCardInsights } from '../lib/cardInsights.js';
 import { searchCards, getCardById, getCardByName } from '../lib/scryfall.js';
 
 const router = express.Router();
@@ -14,51 +13,12 @@ const findOwnedDeck = async (id, userId) => {
   return Deck.findOne({ _id: id, owner: userId });
 };
 
-// Only allow local relative redirects (a path starting with a single '/'),
-// never an absolute/scheme URL — prevents open redirects.
-const safeBack = (value, fallback) =>
-  (typeof value === 'string' && /^\/(?!\/)/.test(value) ? value : fallback);
-
 router.get('/decks/new', requireAuth, (req, res) => {
   res.render('deckForm', {
     title: 'New Deck',
     formats: DECK_FORMATS,
     colorOptions: MTG_COLORS,
   });
-});
-
-router.get('/decks', requireAuth, async (req, res, next) => {
-  try {
-    const filter = {};
-    if (DECK_FORMATS.includes(req.query.format)) filter.format = req.query.format;
-
-    const decks = await Deck.find(filter)
-      .sort({ createdAt: -1 })
-      .populate('owner', 'username')
-      .lean();
-
-    const trackedIds = new Set((req.currentUser.trackedDecks || []).map((id) => id.toString()));
-    const userId = req.currentUser._id.toString();
-    const rows = decks.map((d) => ({
-      _id: d._id,
-      name: d.name,
-      format: d.format,
-      colors: d.colors,
-      owner: d.owner?.username ?? '—',
-      isOwner: d.owner?._id?.toString() === userId,
-      isTracked: trackedIds.has(d._id.toString()),
-    }));
-
-    res.render('deckBrowse', {
-      title: 'Browse Decks',
-      decks: rows,
-      formats: DECK_FORMATS,
-      filter: { format: filter.format ?? '' },
-      hasFilter: Boolean(filter.format),
-    });
-  } catch (err) {
-    next(err);
-  }
 });
 
 router.post('/decks', requireAuth, async (req, res, next) => {
@@ -112,10 +72,8 @@ router.get('/decks/:id', requireAuth, async (req, res, next) => {
     }
     const stats = await getDeckStats(deck._id);
     const isOwner = req.currentUser._id.toString() === deck.owner.toString();
-    const isTracked = (req.currentUser.trackedDecks || []).some((t) => t.toString() === deck._id.toString());
     const cardCount = (deck.cards || []).reduce((sum, c) => sum + c.quantity, 0);
-    const insights = getCardInsights(deck.cards || []);
-    res.render('deckDetail', { title: deck.name, deck, stats, isOwner, isTracked, cardCount, insights });
+    res.render('deckDetail', { title: deck.name, deck, stats, isOwner, cardCount });
   } catch (err) {
     next(err);
   }
@@ -180,40 +138,6 @@ router.post('/decks/:id/cards/:scryfallId/remove', requireAuth, async (req, res,
       await deck.save();
     }
     res.redirect(`/decks/${deck._id}/cards`);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/decks/:id/track', requireAuth, async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/decks');
-    const back = safeBack(req.body.back, `/decks/${req.params.id}`);
-
-    const deck = await Deck.findById(req.params.id).select('owner').lean();
-    // Can't track a missing deck or your own deck.
-    if (deck && deck.owner.toString() !== req.currentUser._id.toString()) {
-      await User.updateOne(
-        { _id: req.currentUser._id },
-        { $addToSet: { trackedDecks: deck._id } }
-      );
-    }
-    res.redirect(back);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/decks/:id/untrack', requireAuth, async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/decks');
-    const back = safeBack(req.body.back, `/decks/${req.params.id}`);
-
-    await User.updateOne(
-      { _id: req.currentUser._id },
-      { $pull: { trackedDecks: req.params.id } }
-    );
-    res.redirect(back);
   } catch (err) {
     next(err);
   }

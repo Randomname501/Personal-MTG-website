@@ -50,7 +50,7 @@ const gameRecordSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Speed up the leaderboard aggregations, which group by deck/user and split on result.
+// Speed up the stats lookups, which filter by deck/user and split on result.
 gameRecordSchema.index({ deck: 1, result: 1 });
 gameRecordSchema.index({ user: 1, result: 1 });
 

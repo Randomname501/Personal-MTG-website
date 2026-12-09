@@ -4,21 +4,14 @@ const HEADER_TITLE = 'MTG Tracker';
 
 // Nav links shown when no user is signed in.
 const loggedOutNav = [
-  { link: '/', text: 'Home' },
-  { link: '/leaderboard', text: 'Leaderboard' },
-  { link: '/deckLeaderboard', text: 'Deck Leaderboard' },
   { link: '/login', text: 'Login' },
   { link: '/register', text: 'Register' },
 ];
 
 // Nav links shown when a user is signed in.
 const loggedInNav = [
-  { link: '/', text: 'Home' },
-  { link: '/leaderboard', text: 'Leaderboard' },
-  { link: '/deckLeaderboard', text: 'Deck Leaderboard' },
   { link: '/dashboard', text: 'Dashboard' },
   { link: '/game-records', text: 'Match History' },
-  { link: '/decks', text: 'Browse Decks' },
   { link: '/logout', text: 'Logout' },
 ];
 

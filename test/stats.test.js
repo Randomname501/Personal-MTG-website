@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { winRatePercent, isoWeekKey } from '../lib/stats.js';
+import { winRatePercent } from '../lib/stats.js';
 import { before, after, beforeEach } from 'node:test';
 import mongoose from 'mongoose';
 import { connectMongo } from '../config/db.js';
@@ -150,23 +150,10 @@ test('getDeckStats still counts a legacy record with only opponentDeck', async (
   assert.equal(stats.matchups[0].total, 2);
 });
 
-test('getDeckStats buckets a weekly win-rate trend in chronological order', async () => {
-  const { user, deck } = await makeUserAndDeck();
-  await seedGame(deck, user, 'X', 'win', new Date('2026-07-06T12:00:00Z')); // week 28
-  await seedGame(deck, user, 'X', 'loss', new Date('2026-07-08T12:00:00Z')); // week 28
-  await seedGame(deck, user, 'X', 'win', new Date('2026-07-15T12:00:00Z')); // week 29
-
-  const stats = await getDeckStats(deck._id);
-  assert.deepEqual(stats.trend, [
-    { week: '2026-W28', games: 2, winRate: 50 },
-    { week: '2026-W29', games: 1, winRate: 100 },
-  ]);
-});
-
 test('getDeckStats handles a deck with no games', async () => {
   const { deck } = await makeUserAndDeck();
   const stats = await getDeckStats(deck._id);
-  assert.deepEqual(stats, { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0, matchups: [], trend: [] });
+  assert.deepEqual(stats, { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0, matchups: [] });
 });
 
 test('getUserSummary totals all decks and picks the best qualifying deck', async () => {
@@ -239,8 +226,3 @@ test('winRatePercent returns 0 for no games (no divide-by-zero)', () => {
   assert.equal(winRatePercent(0, 0, 0), 0);
 });
 
-test('isoWeekKey formats a date as ISO year-week', () => {
-  // 2026-07-08 falls in ISO week 28; 2026-07-15 in week 29.
-  assert.equal(isoWeekKey(new Date('2026-07-08T12:00:00Z')), '2026-W28');
-  assert.equal(isoWeekKey(new Date('2026-07-15T12:00:00Z')), '2026-W29');
-});

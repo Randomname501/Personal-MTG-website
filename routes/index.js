@@ -4,7 +4,6 @@ import { authRouter } from './auth.js';
 import { dashboardRouter } from './dashboard.js';
 import { decksRouter } from './decks.js';
 import { gameRecordsRouter } from './gameRecords.js';
-import { leaderboardsRouter } from './leaderboards.js';
 
 const router = express.Router();
 
@@ -13,6 +12,5 @@ router.use(authRouter);
 router.use(dashboardRouter);
 router.use(decksRouter);
 router.use(gameRecordsRouter);
-router.use(leaderboardsRouter);
 
 export { router };
