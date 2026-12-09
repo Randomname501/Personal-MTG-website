@@ -693,6 +693,10 @@ main h2 {
    ============================================================ */
 .perf-row { border-bottom: 1px solid var(--rule); padding: 0.45rem 0; }
 .perf-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; cursor: pointer; }
+.perf-row summary::-webkit-details-marker { display: none; }
+/* flex drops the native disclosure triangle, so draw one */
+.perf-row summary::before { content: "B8"; color: var(--ink-soft); width: 0.8rem; }
+.perf-row[open] summary::before { content: "BE"; }
 .perf-row__tally { margin-left: auto; color: var(--ink-soft); font-size: 0.85rem; }
 .perf-row__notes { list-style: none; margin: 0.5rem 0 0.3rem 1.2rem; padding: 0; }
 .perf-row__notes li { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.2rem 0; font-size: 0.9rem; }

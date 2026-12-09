@@ -537,4 +537,16 @@ test('deck page lists cut cards that still have ratings', async () => {
   assert.match(res.text, /Sol Ring/);
 });
 
+test('a game page save with long notes on a big deck is not rejected', async () => {
+  // 120 cards, each with a 500-char non-ASCII note: well past express's 100kb default.
+  const cards = Array.from({ length: 120 }, (_, i) => ({ scryfallId: `big-${i}`, name: `Card ${i}`, typeLine: 'Creature', quantity: 1 }));
+  const deck = await ratedDeck('BigNotesDeck', cards);
+  const rec = await logGame(alice, deck._id, solo('BigNotesOpp'), 'win');
+  const form = Object.fromEntries(cards.map((c) => [`cards[${c.scryfallId}][note]`, 'é'.repeat(500)]));
+  const res = await alice.request('POST', `/game-records/${rec._id}/cards`, form);
+  assert.equal(res.status, 302);
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.equal(saved.cardNotes.length, 120);
+});
+
 export { makeClient, logGame, opponentFields };

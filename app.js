@@ -77,7 +77,8 @@ app.set('views', path.join(rootDir, 'views'));
 
 app.use(express.static(path.join(rootDir, 'public')));
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// 1mb: a big deck's game page posts a rating + note field per card.
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Ensure a database connection before anything downstream touches a model. Under
 // a serverless runtime nothing runs at "startup", so this is where connecting
