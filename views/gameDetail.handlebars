@@ -4,7 +4,7 @@
   <p class="deck-meta">
     <span class="result-{{game.result}}">{{game.result}}</span>
     &middot; {{formatDate game.createdAt}}
-    &middot; vs {{formatOpponents game.opponents}}
+    {{#if game.opponents.length}}&middot; vs {{formatOpponents game.opponents}}{{/if}}
   </p>
   <p class="row-actions">
     <a href="/game-records/{{game._id}}/edit">Edit game</a>

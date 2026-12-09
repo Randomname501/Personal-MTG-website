@@ -16,14 +16,14 @@ const submittedOpponents = (body) => {
   return [];
 };
 
-// Trim every opponent and reject the set unless there are 1..MAX_OPPONENTS of
-// them, each with both a name and a deck. Returns null when invalid.
+// Opponents are optional. Trim every row and drop fully blank ones; reject the
+// set if more than MAX_OPPONENTS remain or any kept row is missing its name or
+// deck. Returns null when invalid.
 const resolveOpponents = (body) => {
-  const opponents = submittedOpponents(body).map((o) => ({
-    name: (o?.name || '').trim(),
-    deck: (o?.deck || '').trim(),
-  }));
-  if (opponents.length < 1 || opponents.length > MAX_OPPONENTS) return null;
+  const opponents = submittedOpponents(body)
+    .map((o) => ({ name: (o?.name || '').trim(), deck: (o?.deck || '').trim() }))
+    .filter((o) => o.name || o.deck);
+  if (opponents.length > MAX_OPPONENTS) return null;
   if (opponents.some((o) => !o.name || !o.deck)) return null;
   return opponents;
 };
@@ -205,7 +205,7 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
       return res.status(400).render('gameRecordForm', {
         title: 'Edit Game',
         hasError: true,
-        recordError: `Please pick one of your decks, choose a result, and give every opponent (up to ${MAX_OPPONENTS}) both a name and a deck.`,
+        recordError: `Please pick one of your decks, choose a result, and give each opponent you list (up to ${MAX_OPPONENTS}) both a name and a deck.`,
         decks,
         results: GAME_RESULTS,
         maxOpponents: MAX_OPPONENTS,

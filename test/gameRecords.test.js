@@ -216,16 +216,36 @@ test('a sixth opponent is rejected and no record is created', async () => {
   assert.equal(await GameRecord.findOne({ 'opponents.deck': 'SixDeckOne' }), null);
 });
 
-test('a game with no opponents at all is rejected', async () => {
+test('a game can be logged with no opponents', async () => {
   const aggro = await Deck.findOne({ name: 'Aggro' });
   const before = await GameRecord.countDocuments();
+  const res = await alice.request('POST', '/game-records', { deck_id: aggro._id.toString(), result: 'draw' });
+  assert.equal(res.status, 302);
+  assert.equal(await GameRecord.countDocuments(), before + 1);
+  const rec = await GameRecord.findOne({ result: 'draw', deck: aggro._id }).sort({ createdAt: -1 }).lean();
+  assert.deepEqual(rec.opponents, []);
+});
 
-  await alice.request('POST', '/game-records', {
+test('blank opponent rows are dropped, not rejected', async () => {
+  const aggro = await Deck.findOne({ name: 'Aggro' });
+  const res = await alice.request('POST', '/game-records', {
     deck_id: aggro._id.toString(),
+    ...opponentFields([{ name: 'Lia', deck: 'BlankRowsDeck' }, { name: '  ', deck: '' }]),
     result: 'win',
   });
+  assert.equal(res.status, 302);
+  const rec = await GameRecord.findOne({ 'opponents.deck': 'BlankRowsDeck' }).lean();
+  assert.deepEqual(rec.opponents, [{ name: 'Lia', deck: 'BlankRowsDeck' }]);
+});
 
-  assert.equal(await GameRecord.countDocuments(), before);
+test('a game with no opponents renders on match history and the game page', async () => {
+  const deck = await Deck.findOne({ name: 'Aggro' });
+  const res = await alice.request('POST', '/game-records', { deck_id: deck._id.toString(), result: 'loss' });
+  const page = await alice.request('GET', res.location);
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /vs\s*&mdash;/);
+  const history = await alice.request('GET', '/game-records');
+  assert.equal(history.status, 200);
 });
 
 test('match history renders every opponent as "Name (Deck)"', async () => {

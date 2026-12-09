@@ -6,9 +6,9 @@
 --}}
 <div class="opponent-fields" data-max="{{maxOpponents}}">
   <div class="form-group">
-    <label for="opponent_count">How many opponents?</label>
+    <label for="opponent_count">How many opponents? (optional)</label>
     <input type="number" id="opponent_count" class="opponent-count"
-           min="1" max="{{maxOpponents}}" value="{{opponents.length}}" />
+           min="0" max="{{maxOpponents}}" value="{{opponents.length}}" />
   </div>
 
   <div class="opponent-list">
@@ -18,12 +18,12 @@
         <div class="form-group">
           <label for="opponent_name_{{@index}}">Name</label>
           <input type="text" id="opponent_name_{{@index}}"
-                 name="opponents[{{@index}}][name]" value="{{this.name}}" required />
+                 name="opponents[{{@index}}][name]" value="{{this.name}}" />
         </div>
         <div class="form-group">
           <label for="opponent_deck_{{@index}}">Deck</label>
           <input type="text" id="opponent_deck_{{@index}}"
-                 name="opponents[{{@index}}][deck]" value="{{this.deck}}" required />
+                 name="opponents[{{@index}}][deck]" value="{{this.deck}}" />
         </div>
       </fieldset>
     {{/each}}
@@ -35,11 +35,11 @@
       <legend>Opponent</legend>
       <div class="form-group">
         <label for="opponent_name___i__">Name</label>
-        <input type="text" id="opponent_name___i__" name="opponents[__i__][name]" required />
+        <input type="text" id="opponent_name___i__" name="opponents[__i__][name]" />
       </div>
       <div class="form-group">
         <label for="opponent_deck___i__">Deck</label>
-        <input type="text" id="opponent_deck___i__" name="opponents[__i__][deck]" required />
+        <input type="text" id="opponent_deck___i__" name="opponents[__i__][deck]" />
       </div>
     </fieldset>
   </template>
