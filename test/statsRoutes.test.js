@@ -67,11 +67,13 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-test('dashboard shows the overall stats summary', async () => {
+test('dashboard leads with logging and lists recent games, not a stats band', async () => {
   const res = await request('GET', '/dashboard');
   assert.equal(res.status, 200);
-  assert.match(res.text, /Your Stats/);
-  assert.match(res.text, /67%/); // 2 wins of 3 games
+  assert.doesNotMatch(res.text, /Your Stats/);
+  assert.ok(res.text.indexOf('Log a game') < res.text.indexOf('Recent games'));
+  assert.match(res.text, /Recent games/);
+  assert.match(res.text, /vs Ben \(Tron\)/);
 });
 
 test('deck detail page shows record, matchups, and header', async () => {

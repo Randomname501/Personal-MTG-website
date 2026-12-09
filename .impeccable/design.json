@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T05:23:51.580433+00:00",
+  "title": "Design System: MTG Tracker",
+  "extensions": {
+    "colorMeta": {
+      "table": {
+        "role": "neutral",
+        "displayName": "Card Table",
+        "canonical": "#1f1d23",
+        "tonalRamp": [
+          "oklch(15% 0.005 301)",
+          "oklch(26% 0.007 301)",
+          "oklch(38% 0.009 301)",
+          "oklch(49% 0.011 301)",
+          "oklch(61% 0.011 301)",
+          "oklch(72% 0.009 301)",
+          "oklch(84% 0.007 301)",
+          "oklch(95% 0.005 301)"
+        ]
+      },
+      "table-raised": {
+        "role": "neutral",
+        "displayName": "Raised Felt",
+        "canonical": "#2c2a31",
+        "tonalRamp": [
+          "oklch(15% 0.005 299)",
+          "oklch(26% 0.008 299)",
+          "oklch(38% 0.010 299)",
+          "oklch(49% 0.012 299)",
+          "oklch(61% 0.012 299)",
+          "oklch(72% 0.010 299)",
+          "oklch(84% 0.008 299)",
+          "oklch(95% 0.005 299)"
+        ]
+      },
+      "table-head": {
+        "role": "neutral",
+        "displayName": "Group Header",
+        "canonical": "#2a2830",
+        "tonalRamp": [
+          "oklch(15% 0.006 297)",
+          "oklch(26% 0.009 297)",
+          "oklch(38% 0.011 297)",
+          "oklch(49% 0.014 297)",
+          "oklch(61% 0.014 297)",
+          "oklch(72% 0.011 297)",
+          "oklch(84% 0.009 297)",
+          "oklch(95% 0.006 297)"
+        ]
+      },
+      "table-edge": {
+        "role": "neutral",
+        "displayName": "Table Edge",
+        "canonical": "#45414d",
+        "tonalRamp": [
+          "oklch(15% 0.009 301)",
+          "oklch(26% 0.012 301)",
+          "oklch(38% 0.016 301)",
+          "oklch(49% 0.019 301)",
+          "oklch(61% 0.019 301)",
+          "oklch(72% 0.016 301)",
+          "oklch(84% 0.012 301)",
+          "oklch(95% 0.009 301)"
+        ]
+      },
+      "table-rule": {
+        "role": "neutral",
+        "displayName": "Table Rule",
+        "canonical": "#3b3842",
+        "tonalRamp": [
+          "oklch(15% 0.007 299)",
+          "oklch(26% 0.010 299)",
+          "oklch(38% 0.013 299)",
+          "oklch(49% 0.016 299)",
+          "oklch(61% 0.016 299)",
+          "oklch(72% 0.013 299)",
+          "oklch(84% 0.010 299)",
+          "oklch(95% 0.007 299)"
+        ]
+      },
+      "table-ink": {
+        "role": "neutral",
+        "displayName": "Bone Ink",
+        "canonical": "#ece8e1",
+        "tonalRamp": [
+          "oklch(15% 0.004 82)",
+          "oklch(26% 0.006 82)",
+          "oklch(38% 0.008 82)",
+          "oklch(49% 0.009 82)",
+          "oklch(61% 0.009 82)",
+          "oklch(72% 0.008 82)",
+          "oklch(84% 0.006 82)",
+          "oklch(95% 0.004 82)"
+        ]
+      },
+      "table-ink-soft": {
+        "role": "neutral",
+        "displayName": "Ash Ink",
+        "canonical": "#a7a1ab",
+        "tonalRamp": [
+          "oklch(15% 0.007 312)",
+          "oklch(26% 0.009 312)",
+          "oklch(38% 0.012 312)",
+          "oklch(49% 0.014 312)",
+          "oklch(61% 0.014 312)",
+          "oklch(72% 0.012 312)",
+          "oklch(84% 0.009 312)",
+          "oklch(95% 0.007 312)"
+        ]
+      },
+      "ember": {
+        "role": "primary",
+        "displayName": "Ember",
+        "canonical": "#f28c1b",
+        "tonalRamp": [
+          "oklch(15% 0.069 60)",
+          "oklch(26% 0.096 60)",
+          "oklch(38% 0.124 60)",
+          "oklch(49% 0.151 60)",
+          "oklch(61% 0.151 60)",
+          "oklch(72% 0.124 60)",
+          "oklch(84% 0.096 60)",
+          "oklch(95% 0.069 60)"
+        ]
+      },
+      "verdict-good": {
+        "role": "secondary",
+        "displayName": "Verdict Green",
+        "canonical": "#5cbf74",
+        "tonalRamp": [
+          "oklch(15% 0.060 150)",
+          "oklch(26% 0.084 150)",
+          "oklch(38% 0.107 150)",
+          "oklch(49% 0.131 150)",
+          "oklch(61% 0.131 150)",
+          "oklch(72% 0.107 150)",
+          "oklch(84% 0.084 150)",
+          "oklch(95% 0.060 150)"
+        ]
+      },
+      "verdict-bad": {
+        "role": "secondary",
+        "displayName": "Verdict Ember-Red",
+        "canonical": "#ef6a4f",
+        "tonalRamp": [
+          "oklch(15% 0.071 33)",
+          "oklch(26% 0.099 33)",
+          "oklch(38% 0.128 33)",
+          "oklch(49% 0.156 33)",
+          "oklch(61% 0.156 33)",
+          "oklch(72% 0.128 33)",
+          "oklch(84% 0.099 33)",
+          "oklch(95% 0.071 33)"
+        ]
+      },
+      "verdict-replace": {
+        "role": "secondary",
+        "displayName": "Verdict Lilac",
+        "canonical": "#a99fd0",
+        "tonalRamp": [
+          "oklch(15% 0.030 294)",
+          "oklch(26% 0.041 294)",
+          "oklch(38% 0.053 294)",
+          "oklch(49% 0.065 294)",
+          "oklch(61% 0.065 294)",
+          "oklch(72% 0.053 294)",
+          "oklch(84% 0.041 294)",
+          "oklch(95% 0.030 294)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Parchment",
+        "canonical": "#f4efe2",
+        "tonalRamp": [
+          "oklch(15% 0.008 89)",
+          "oklch(26% 0.011 89)",
+          "oklch(38% 0.014 89)",
+          "oklch(49% 0.017 89)",
+          "oklch(61% 0.017 89)",
+          "oklch(72% 0.014 89)",
+          "oklch(84% 0.011 89)",
+          "oklch(95% 0.008 89)"
+        ]
+      },
+      "paper-deep": {
+        "role": "neutral",
+        "displayName": "Deep Parchment",
+        "canonical": "#ece4d2",
+        "tonalRamp": [
+          "oklch(15% 0.011 87)",
+          "oklch(26% 0.015 87)",
+          "oklch(38% 0.019 87)",
+          "oklch(49% 0.023 87)",
+          "oklch(61% 0.023 87)",
+          "oklch(72% 0.019 87)",
+          "oklch(84% 0.015 87)",
+          "oklch(95% 0.011 87)"
+        ]
+      },
+      "card-stock": {
+        "role": "neutral",
+        "displayName": "Card Stock",
+        "canonical": "#fbf8ef",
+        "tonalRamp": [
+          "oklch(15% 0.005 92)",
+          "oklch(26% 0.007 92)",
+          "oklch(38% 0.009 92)",
+          "oklch(49% 0.011 92)",
+          "oklch(61% 0.011 92)",
+          "oklch(72% 0.009 92)",
+          "oklch(84% 0.007 92)",
+          "oklch(95% 0.005 92)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Violet Ink",
+        "canonical": "#241f2b",
+        "tonalRamp": [
+          "oklch(15% 0.010 304)",
+          "oklch(26% 0.014 304)",
+          "oklch(38% 0.018 304)",
+          "oklch(49% 0.021 304)",
+          "oklch(61% 0.021 304)",
+          "oklch(72% 0.018 304)",
+          "oklch(84% 0.014 304)",
+          "oklch(95% 0.010 304)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#5a5360",
+        "tonalRamp": [
+          "oklch(15% 0.009 310)",
+          "oklch(26% 0.013 310)",
+          "oklch(38% 0.017 310)",
+          "oklch(49% 0.021 310)",
+          "oklch(61% 0.021 310)",
+          "oklch(72% 0.017 310)",
+          "oklch(84% 0.013 310)",
+          "oklch(95% 0.009 310)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Ruled Line",
+        "canonical": "#d8cfbb",
+        "tonalRamp": [
+          "oklch(15% 0.012 87)",
+          "oklch(26% 0.017 87)",
+          "oklch(38% 0.022 87)",
+          "oklch(49% 0.026 87)",
+          "oklch(61% 0.026 87)",
+          "oklch(72% 0.022 87)",
+          "oklch(84% 0.017 87)",
+          "oklch(95% 0.012 87)"
+        ]
+      },
+      "mana-w": {
+        "role": "tertiary",
+        "displayName": "Bone",
+        "canonical": "#efe6cb",
+        "tonalRamp": [
+          "oklch(15% 0.015 92)",
+          "oklch(26% 0.022 92)",
+          "oklch(38% 0.028 92)",
+          "oklch(49% 0.034 92)",
+          "oklch(61% 0.034 92)",
+          "oklch(72% 0.028 92)",
+          "oklch(84% 0.022 92)",
+          "oklch(95% 0.015 92)"
+        ]
+      },
+      "mana-w-edge": {
+        "role": "tertiary",
+        "displayName": "Bone Edge",
+        "canonical": "#c9bb8f",
+        "tonalRamp": [
+          "oklch(15% 0.025 93)",
+          "oklch(26% 0.036 93)",
+          "oklch(38% 0.046 93)",
+          "oklch(49% 0.056 93)",
+          "oklch(61% 0.056 93)",
+          "oklch(72% 0.046 93)",
+          "oklch(84% 0.036 93)",
+          "oklch(95% 0.025 93)"
+        ]
+      },
+      "mana-u": {
+        "role": "tertiary",
+        "displayName": "Planar Blue",
+        "canonical": "#1f5c99",
+        "tonalRamp": [
+          "oklch(15% 0.049 252)",
+          "oklch(26% 0.068 252)",
+          "oklch(38% 0.088 252)",
+          "oklch(49% 0.107 252)",
+          "oklch(61% 0.107 252)",
+          "oklch(72% 0.088 252)",
+          "oklch(84% 0.068 252)",
+          "oklch(95% 0.049 252)"
+        ]
+      },
+      "mana-b": {
+        "role": "tertiary",
+        "displayName": "Swamp Ink",
+        "canonical": "#2c2733",
+        "tonalRamp": [
+          "oklch(15% 0.010 304)",
+          "oklch(26% 0.013 304)",
+          "oklch(38% 0.017 304)",
+          "oklch(49% 0.021 304)",
+          "oklch(61% 0.021 304)",
+          "oklch(72% 0.017 304)",
+          "oklch(84% 0.013 304)",
+          "oklch(95% 0.010 304)"
+        ]
+      },
+      "mana-r": {
+        "role": "tertiary",
+        "displayName": "Ember Red",
+        "canonical": "#c03a22",
+        "tonalRamp": [
+          "oklch(15% 0.073 32)",
+          "oklch(26% 0.102 32)",
+          "oklch(38% 0.131 32)",
+          "oklch(49% 0.160 32)",
+          "oklch(61% 0.160 32)",
+          "oklch(72% 0.131 32)",
+          "oklch(84% 0.102 32)",
+          "oklch(95% 0.073 32)"
+        ]
+      },
+      "mana-g": {
+        "role": "tertiary",
+        "displayName": "Moss",
+        "canonical": "#3f7a4d",
+        "tonalRamp": [
+          "oklch(15% 0.039 150)",
+          "oklch(26% 0.055 150)",
+          "oklch(38% 0.071 150)",
+          "oklch(49% 0.086 150)",
+          "oklch(61% 0.086 150)",
+          "oklch(72% 0.071 150)",
+          "oklch(84% 0.055 150)",
+          "oklch(95% 0.039 150)"
+        ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Foil Gold",
+        "canonical": "#a8863f",
+        "tonalRamp": [
+          "oklch(15% 0.041 84)",
+          "oklch(26% 0.058 84)",
+          "oklch(38% 0.074 84)",
+          "oklch(49% 0.090 84)",
+          "oklch(61% 0.090 84)",
+          "oklch(72% 0.074 84)",
+          "oklch(84% 0.058 84)",
+          "oklch(95% 0.041 84)"
+        ]
+      },
+      "gold-bright": {
+        "role": "tertiary",
+        "displayName": "Bright Foil",
+        "canonical": "#c9a850",
+        "tonalRamp": [
+          "oklch(15% 0.048 89)",
+          "oklch(26% 0.066 89)",
+          "oklch(38% 0.085 89)",
+          "oklch(49% 0.104 89)",
+          "oklch(61% 0.104 89)",
+          "oklch(72% 0.085 89)",
+          "oklch(84% 0.066 89)",
+          "oklch(95% 0.048 89)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Header wordmark only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page and section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Group names, card names in pop-ups, sidebar sections."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, table cells, inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase nav links, form labels, table headers, captions."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "0 14px 34px -18px rgba(36,31,43,0.55)",
+        "purpose": "Legacy cards, pop-ups, card previews."
+      },
+      {
+        "name": "stacked-face",
+        "value": "0 -2px 6px rgb(0 0 0 / 0.45)",
+        "purpose": "Each card in a stack, so the overlap reads."
+      },
+      {
+        "name": "raised-face",
+        "value": "0 0 0 2px #f28c1b, 0 8px 18px rgb(0 0 0 / 0.5)",
+        "purpose": "Hovered or focused card face."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-fast",
+        "value": "0.15s ease",
+        "purpose": "Card-face lift, button lift and colour changes."
+      },
+      {
+        "name": "nav",
+        "value": "0.18s ease",
+        "purpose": "Nav link colour and background."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "520px"
+      },
+      {
+        "name": "md",
+        "value": "860px"
+      },
+      {
+        "name": "workspace",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Workspace Button",
+      "kind": "button",
+      "refersTo": "button-table",
+      "description": "Default action on the dark card-table workspace.",
+      "html": "<button class=\"ds-btn-table\">Sort</button>",
+      "css": ".ds-btn-table { font-family: Archivo, system-ui, sans-serif; display:inline-flex; align-items:center; gap:0.45rem; padding:0.5rem 0.9rem; border:1px solid #45414d; border-radius:4px; background:#2c2a31; color:#ece8e1; font-weight:600; cursor:pointer; } .ds-btn-table:hover { filter:brightness(1.12); } .ds-btn-table:focus-visible { outline:2px solid #f28c1b; outline-offset:2px; }"
+    },
+    {
+      "name": "Workspace Accent Button",
+      "kind": "button",
+      "refersTo": "button-table-accent",
+      "description": "The one ember action per workspace toolbar.",
+      "html": "<button class=\"ds-btn-accent\">Log a game</button>",
+      "css": ".ds-btn-accent { font-family: Archivo, system-ui, sans-serif; display:inline-flex; align-items:center; padding:0.5rem 0.9rem; border:1px solid #f28c1b; border-radius:4px; background:#f28c1b; color:#fff; font-weight:600; cursor:pointer; } .ds-btn-accent:hover { filter:brightness(1.12); } .ds-btn-accent:focus-visible { outline:2px solid #ece8e1; outline-offset:2px; }"
+    },
+    {
+      "name": "Workspace Filter",
+      "kind": "input",
+      "refersTo": "input-table",
+      "description": "Joined text input and button on the dark toolbar.",
+      "html": "<div class=\"ds-filter\"><input placeholder=\"Filter cards\"><button>Go</button></div>",
+      "css": ".ds-filter { display:flex; background:#1f1d23; padding:1rem; } .ds-filter input, .ds-filter button { font-family: Archivo, system-ui, sans-serif; font-size:1rem; background:#2c2a31; color:#ece8e1; border:1px solid #45414d; padding:0.5rem 0.7rem; } .ds-filter input { flex:1; border-radius:4px 0 0 4px; } .ds-filter button { border-radius:0 4px 4px 0; font-weight:600; cursor:pointer; } .ds-filter input:focus-visible { outline:2px solid #f28c1b; outline-offset:-1px; }"
+    },
+    {
+      "name": "Rating Choices",
+      "kind": "chip",
+      "refersTo": "",
+      "description": "Good / Bad / Replace verdict picker in the game-page pop-up.",
+      "html": "<div class=\"ds-rate\"><label class=\"ds-rate__c ds-rate__c--good\"><input type=\"radio\" name=\"r\" checked> good</label><label class=\"ds-rate__c ds-rate__c--bad\"><input type=\"radio\" name=\"r\"> bad</label><label class=\"ds-rate__c ds-rate__c--replace\"><input type=\"radio\" name=\"r\"> replace</label></div>",
+      "css": ".ds-rate { font-family: Archivo, system-ui, sans-serif; display:flex; gap:0.35rem; background:#1f1d23; color:#ece8e1; padding:1rem; } .ds-rate__c { display:inline-flex; align-items:center; gap:0.25rem; padding:0.3rem 0.65rem; border:1px solid #3b3842; border-radius:4px; font-size:0.9rem; cursor:pointer; } .ds-rate__c:has(input:checked) { border-color:#ece8e1; font-weight:600; } .ds-rate__c--good:has(input:checked) { background:color-mix(in srgb,#5cbf74 20%,transparent); } .ds-rate__c--bad:has(input:checked) { background:color-mix(in srgb,#ef6a4f 20%,transparent); } .ds-rate__c--replace:has(input:checked) { background:color-mix(in srgb,#a99fd0 20%,transparent); } .ds-rate__c:focus-within { outline:2px solid #f28c1b; }"
+    },
+    {
+      "name": "Card Stack",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Signature: overlapping card faces per type group; hovered face lifts with an ember ring.",
+      "html": "<ul class=\"ds-stack\"><li><button class=\"ds-face\">Sol Ring</button></li><li><button class=\"ds-face\">Cultivate</button></li><li><button class=\"ds-face\">Counterspell</button></li></ul>",
+      "css": ".ds-stack { list-style:none; margin:0; padding:1rem; width:12rem; background:#1f1d23; display:flex; flex-direction:column; } .ds-stack li { position:relative; } .ds-stack li + li { margin-top:-116%; } .ds-stack li:hover, .ds-stack li:focus-within { z-index:2; } .ds-face { font-family: Archivo, system-ui, sans-serif; display:block; width:100%; aspect-ratio:488/680; padding:0.55rem 0.7rem; text-align:left; background:#2c2a31; color:#ece8e1; border:1px solid #45414d; border-radius:4.75%/3.5%; box-shadow:0 -2px 6px rgb(0 0 0/0.45); cursor:pointer; transition:transform 0.15s ease, box-shadow 0.15s ease; } .ds-face:hover, .ds-face:focus-visible { outline:none; transform:translateY(-4px); box-shadow:0 0 0 2px #f28c1b, 0 8px 18px rgb(0 0 0/0.5); }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Header wordmark and uppercase label links (legacy parchment header).",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav__mark\">MTG Tracker</span><a href=\"#\">Dashboard</a><a href=\"#\">Match History</a><a href=\"#\">Playgroups</a></nav>",
+      "css": ".ds-nav { font-family: Archivo, system-ui, sans-serif; display:flex; align-items:center; gap:0.35rem; padding:1rem; background:#f4efe2; border-bottom:2px solid #c03a22; } .ds-nav__mark { font-family:Cinzel, serif; font-weight:700; font-size:1.4rem; letter-spacing:0.06em; color:#241f2b; margin-right:auto; } .ds-nav a { padding:0.45rem 0.85rem; font-size:0.82rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#5a5360; text-decoration:none; border-radius:4px; transition:color 0.18s ease, background 0.18s ease; } .ds-nav a:hover { color:#241f2b; background:rgba(168,134,63,0.14); } .ds-nav a:focus-visible { outline:2px solid #1f5c99; }"
+    },
+    {
+      "name": "Legacy Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled action on parchment pages (legacy).",
+      "html": "<button class=\"ds-btn-ink\">Save Deck</button>",
+      "css": ".ds-btn-ink { font-family: Archivo, system-ui, sans-serif; padding:0.6rem 1.2rem; font-weight:600; font-size:0.9rem; color:#f4efe2; background:#241f2b; border:1.5px solid #241f2b; border-radius:3px; cursor:pointer; transition:transform 0.16s ease, background 0.16s ease; } .ds-btn-ink:hover { transform:translateY(-2px); background:#322b3c; } .ds-btn-ink:focus-visible { outline:2px solid #1f5c99; outline-offset:2px; }"
+    },
+    {
+      "name": "Legacy Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Parchment form field with planar-blue focus ring (legacy).",
+      "html": "<label class=\"ds-field\"><span>Deck name</span><input value=\"Golgari Lands\"></label>",
+      "css": ".ds-field { font-family: Archivo, system-ui, sans-serif; display:block; max-width:20rem; } .ds-field span { display:block; font-weight:600; font-size:0.85rem; letter-spacing:0.03em; text-transform:uppercase; color:#5a5360; margin-bottom:0.35rem; } .ds-field input { width:100%; padding:0.6rem 0.7rem; font:inherit; font-size:0.95rem; color:#241f2b; background:#f4efe2; border:1px solid #d8cfbb; border-radius:4px; } .ds-field input:focus { outline:none; border-color:#1f5c99; box-shadow:0 0 0 3px rgba(31,92,153,0.18); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Planeswalker's Logbook",
+    "overview": "MTG Tracker is a logbook: a record of games played and verdicts on the cards that played in them. The type is inscribed: Cinzel headings over a plain Archivo body, like an engraved ledger header above handwritten entries. The interface is quiet utility. The card images from Scryfall are the only real decoration, and everything else stays out of their way.\n\nThe system is in transition. The deck and game pages (the core of the product after the 2026-12-08 revamp) sit on a dark **card-table workspace**: charcoal panels, ember-orange actions, and verdict colors lifted to read on dark. **Dark is the direction for the whole app.** The parchment palette (warm paper, violet-black ink, the WUBRG mana hues, gold foil) still styles the dashboard, forms, auth, match history, profiles and playgroups. It is legacy: keep it consistent while it lives, and move surfaces to the dark workspace when they are reworked rather than extending parchment further.\n\nDensity is moderate to high on the workspace (card stacks, a sticky stats sidebar) and roomier on forms. The product principle \"keep it decluttered\" applies visually: no new charts, badges or ornament beyond what serves deck performance and card verdicts.",
+    "keyCharacteristics": [
+      "Dark card-table workspace is the target; parchment is legacy",
+      "Cinzel for inscribed headings, Archivo for everything you read or tap",
+      "Card images carry the color; chrome stays neutral",
+      "One action color on dark (ember), three verdict colors (good / bad / replace)",
+      "Small radii, flat surfaces, shadow only where a card lifts"
+    ],
+    "rules": [
+      {
+        "name": "The Card-Art-Leads Rule",
+        "body": "Card images are the color on the page. The chrome around them stays neutral: never tint panels, borders or headers with mana hues on the workspace.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Ember Rule",
+        "body": "On dark, ember is the only action color. A second accent means one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Verdicts-Only Rule",
+        "body": "Green, red and lilac on dark mean Good, Bad and Replace (or win/loss). Don't spend them on decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inscription Rule",
+        "body": "Cinzel is for names and headings, never for numbers you compare, controls or running text. Win rates in the stats sidebar may use Cinzel at headline size; tallies and counts use Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-Cards-Float Rule",
+        "body": "Panels, buttons and inputs on the workspace carry no shadow. Shadow belongs to card images and pop-ups.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build new and reworked surfaces on the dark workspace (table / raised felt / bone ink / ember).",
+      "Do let Scryfall card images supply the color; keep the chrome neutral.",
+      "Do use the verdict colors (#5cbf74, #ef6a4f, #a99fd0) only for Good / Bad / Replace and win/loss.",
+      "Do keep Cinzel to names and headings, and Archivo for everything read, compared or tapped.",
+      "Do keep the \"Unofficial fan tool. Not affiliated with or endorsed by Wizards of the Coast.\" line wherever a footer exists.",
+      "Do use the native `popover` for card detail and rating rather than a custom modal."
+    ],
+    "donts": [
+      "Don't extend the parchment palette to new surfaces; it is legacy.",
+      "Don't add a second accent next to ember on the workspace.",
+      "Don't add shadows to panels, buttons or inputs; only cards and pop-ups float.",
+      "Don't add decorative charts, widgets or ornament. The surface serves deck performance and card verdicts only.",
+      "Don't use Wizards of the Coast art or trademarks as branding; card images come only from Scryfall."
+    ]
+  }
+}
