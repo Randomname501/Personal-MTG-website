@@ -15,16 +15,39 @@
     </section>
   {{/if}}
 
+  {{#if requesters.length}}
+    <section class="deck-section">
+      <h2>Friend requests</h2>
+      <ul class="profile-list">
+        {{#each requesters}}
+          <li><a href="{{profilePath this.username}}">{{this.username}}</a>
+            <form action="{{profilePath this.username}}/accept" method="POST" style="display:inline"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="button">Accept</button></form>
+            <form action="{{profilePath this.username}}/decline" method="POST" style="display:inline"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="button cancel-button">Decline</button></form>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
 <section class="deck-section">
     <div class="deck-section__head">
       <h2>My Decks</h2>
       <a href="/decks/new" class="button">+ New Deck</a>
     </div>
+    {{#if decks.length}}
+      <form action="/dashboard" method="GET" class="filter-bar">
+        {{> deckSortField}}
+        <button type="submit" class="submit-button">Apply</button>
+      </form>
+    {{/if}}
     <div class="deck-grid">
       {{#each decks}}
         <div class="deck-card">
           {{#if this.commanderImageUrl}}
-            <img class="deck-card__commander" src="{{this.commanderImageUrl}}" alt="{{this.commander}}" />
+            <div class="deck-card__commanders">
+              <img class="deck-card__commander" src="{{this.commanderImageUrl}}" alt="{{this.commander}}" />
+              {{#if this.partnerImageUrl}}<img class="deck-card__commander" src="{{this.partnerImageUrl}}" alt="{{this.partner}}" />{{/if}}
+            </div>
           {{/if}}
           <h3><a href="/decks/{{this._id}}">{{this.name}}</a></h3>
           <p>Format: {{this.format}}</p>
@@ -41,6 +64,9 @@
       <h2>Enter Game Records</h2>
       <a href="/game-records">View match history</a>
     </div>
+    {{#if logError}}
+      <p class="error-message" role="alert">That game wasn't saved. Pick a deck and a result, and give each opponent you list both a name and a deck.</p>
+    {{/if}}
     {{#if decks.length}}
     <form action="/game-records" method="POST" class="game-record-form">
       <div class="form-group">
@@ -60,6 +86,17 @@
           <option value="draw">Draw</option>
         </select>
       </div>
+      {{#if playgroups.length}}
+      <div class="form-group">
+        <label for="playgroup_id">Playgroup (optional):</label>
+        <select name="playgroup_id" id="playgroup_id">
+          <option value="">None</option>
+          {{#each playgroups}}
+            <option value="{{this._id}}">{{this.name}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
       <button type="submit" class="submit-button">Submit Game Record</button>
     </form>
     {{else}}

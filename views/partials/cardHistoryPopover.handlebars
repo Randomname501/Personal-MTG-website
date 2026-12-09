@@ -1,9 +1,12 @@
-{{!-- Deck page: one card's ratings and notes from every game, opened by clicking the card. --}}
+{{!-- Deck page (owner only): one card's ratings and notes from every game, plus
+     its standing deck note and proxies. Opened by clicking the card. --}}
 <div popover id="card-pop-{{scryfallId}}" class="card-pop">
   <div class="card-pop__head">
     <h3>{{name}}</h3>
     <button type="button" class="card-pop__close" popovertarget="card-pop-{{scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
   </div>
+  {{#if note}}<p class="card-pop__deck-note">📝 {{note}}</p>{{/if}}
+  {{#if proxies}}<p class="card-pop__tally">{{proxies}} of {{quantity}} proxied</p>{{/if}}
   <p class="card-pop__tally">{{good}} good &middot; {{bad}} bad &middot; {{replace}} replace</p>
   {{#if notes.length}}
     <ul class="card-pop__notes">
@@ -19,4 +22,5 @@
   {{else}}
     <p class="card-pop__empty">Not rated in any game yet. Open a game from Match History to rate it.</p>
   {{/if}}
+  <p><a href="/decks/{{deckId}}/cards/{{scryfallId}}/note" class="db-btn">Deck note &amp; proxies</a></p>
 </div>

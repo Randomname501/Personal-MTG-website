@@ -1,11 +1,31 @@
 <main>
   <p><a href="/decks/{{deck._id}}">&larr; Back to {{deck.name}}</a></p>
   <h1>Manage Cards: {{deck.name}}</h1>
+  {{#if commanderError}}<div class="error-message" role="alert">{{commanderError}}</div>{{/if}}
 
   <form action="/decks/{{deck._id}}/cards" method="GET" class="card-search">
     <input type="text" name="q" value="{{query}}" placeholder="Search Scryfall (e.g. counterspell, t:creature c:u)" />
     <button type="submit" class="submit-button">Search</button>
   </form>
+
+  <details class="deck-import"{{#if importResult}} open{{/if}}>
+    <summary>Import decklist</summary>
+    <p>Paste a Moxfield or Archidekt text export (Export &rarr; copy as text). This <strong>replaces</strong> the deck's current cards.</p>
+    {{#if importResult}}
+      <div class="import-result" role="status">
+        <p>{{importResult.message}}</p>
+        {{#if importResult.notFound.length}}
+          <p>Not found:</p>
+          <ul>{{#each importResult.notFound}}<li>{{this}}</li>{{/each}}</ul>
+        {{/if}}
+      </div>
+    {{/if}}
+    <form action="/decks/{{deck._id}}/import" method="POST">
+      <label for="decklist">Decklist</label>
+      <textarea name="decklist" id="decklist" rows="10" class="form-input" placeholder="1 Sol Ring&#10;1 Command Tower">{{importText}}</textarea>
+      <button type="submit" class="submit-button">Import</button>
+    </form>
+  </details>
 
   {{#if searched}}
     <section class="card-results">
@@ -23,6 +43,26 @@
                   <input type="hidden" name="q" value="{{../query}}" />
                   <button type="submit" class="button">Add</button>
                 </form>
+                <form action="/decks/{{../deck._id}}/cards" method="POST">
+                  <input type="hidden" name="scryfall_id" value="{{this.scryfallId}}" />
+                  <input type="hidden" name="q" value="{{../query}}" />
+                  <input type="hidden" name="board" value="considering" />
+                  <button type="submit" class="button">Consider</button>
+                </form>
+                {{#if ../isCommanderDeck}}
+                  <form action="/decks/{{../deck._id}}/commander" method="POST">
+                    <input type="hidden" name="scryfall_id" value="{{this.scryfallId}}" />
+                    <input type="hidden" name="q" value="{{../query}}" />
+                    <button type="submit" class="button">Set as commander</button>
+                  </form>
+                  {{#if ../deck.commander}}
+                    <form action="/decks/{{../deck._id}}/partner" method="POST">
+                      <input type="hidden" name="scryfall_id" value="{{this.scryfallId}}" />
+                      <input type="hidden" name="q" value="{{../query}}" />
+                      <button type="submit" class="button">Set as second commander</button>
+                    </form>
+                  {{/if}}
+                {{/if}}
               </div>
             </div>
           {{/each}}
@@ -35,21 +75,34 @@
 
   <section class="deck-cardlist">
     <h2>In this deck</h2>
+    {{#if isCommanderDeck}}{{#if deck.commander}}
+      <p class="current-commander">
+        {{#if deck.commanderImageUrl}}<img src="{{deck.commanderImageUrl}}" alt="" />{{/if}}
+        Commander: <strong>{{deck.commander}}</strong>
+      </p>
+      {{#if deck.partner}}
+        <div class="current-commander">
+          {{#if deck.partnerImageUrl}}<img src="{{deck.partnerImageUrl}}" alt="" />{{/if}}
+          <span>Second commander: <strong>{{deck.partner}}</strong></span>
+          <form action="/decks/{{deck._id}}/partner/remove" method="POST">
+            <button type="submit" class="button cancel-button">Remove</button>
+          </form>
+        </div>
+      {{/if}}
+    {{/if}}{{/if}}
     {{#if deck.cards.length}}
-      <ul class="cardlist">
-        {{#each deck.cards}}
-          <li>
-            <span class="cardlist__qty">{{this.quantity}}&times;</span>
-            <span class="cardlist__name">{{this.name}}</span>
-            <span class="cardlist__meta">{{this.manaCost}}</span>
-            <form action="/decks/{{../deck._id}}/cards/{{this.scryfallId}}/remove" method="POST" style="display:inline">
-              <button type="submit" class="button cancel-button">Remove</button>
-            </form>
-          </li>
-        {{/each}}
-      </ul>
+      {{> decklist groups=cardGroups deckId=deck._id editable=true showProxies=true}}
     {{else}}
       <p>No cards yet. Search above to add some.</p>
+    {{/if}}
+  </section>
+
+  <section class="deck-cardlist">
+    <h2>Considering</h2>
+    {{#if deck.considering.length}}
+      {{> decklist groups=consideringGroups deckId=deck._id editable=true considering=true}}
+    {{else}}
+      <p>Nothing here yet. Cards you're considering stay out of the deck until you move them in.</p>
     {{/if}}
   </section>
 </main>

@@ -16,30 +16,31 @@
     {{#if groups.length}}
       <p class="db-hint">Click a card to rate it or write a note for this game.</p>
       {{!-- One form around every pop-up: each Save sends all cards' current values,
-            which is what the save route expects (it replaces the game's set). --}}
+            which is what the save route expects (it replaces the game's set).
+            rate-popover.js resets a pop-up closed without saving. --}}
       <form action="/game-records/{{game._id}}/cards" method="POST">
-        <div class="deck-groups deck-groups--grid">
+        <div class="stack-groups">
           {{#each groups}}
-            <section class="deck-group">
-              <div class="deck-group__head">
-                <h3 class="deck-group__title">{{this.label}}</h3>
-                <span class="deck-group__qty">Qty: {{this.count}}</span>
+            <section class="stack-group">
+              <div class="stack-group__head">
+                <h3 class="stack-group__title">{{this.label}}</h3>
+                <span class="stack-group__qty">Qty: {{this.count}}</span>
               </div>
-              <ul class="card-grid">
+              <ul class="stack">
                 {{#each this.cards}}
-                  <li class="card-tile">
-                    <button type="button" class="card-tile__btn" popovertarget="rate-pop-{{this.scryfallId}}" aria-label="{{this.name}}">
+                  <li class="stack-card">
+                    <button type="button" class="stack-card__face" popovertarget="rate-pop-{{this.scryfallId}}" aria-label="{{this.name}}">
                       {{#if this.imageUrl}}
                         <img src="{{this.imageUrl}}" alt="{{this.name}}" loading="lazy" />
                       {{else}}
-                        <span class="card-tile__text"><strong>{{this.name}}</strong><span>{{this.typeLine}}</span></span>
+                        <span class="stack-card__text"><strong>{{this.name}}</strong><span>{{this.typeLine}}</span></span>
                       {{/if}}
                     </button>
-                    {{#if this.quantity}}<span class="card-tile__qty">{{this.quantity}}</span>{{/if}}
+                    {{#if this.quantity}}<span class="stack-card__qty">{{this.quantity}}</span>{{/if}}
                     {{#if this.rating}}
-                      <span class="card-tile__tally"><strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}{{#if this.note}} &#9998;{{/if}}</strong></span>
+                      <span class="stack-card__tally"><strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}{{#if this.note}} &#9998;{{/if}}</strong></span>
                     {{else if this.note}}
-                      <span class="card-tile__tally"><span>&#9998; note</span></span>
+                      <span class="stack-card__tally"><span>&#9998; note</span></span>
                     {{/if}}
 
                     <div popover id="rate-pop-{{this.scryfallId}}" class="card-pop">
@@ -67,6 +68,7 @@
           {{/each}}
         </div>
       </form>
+      <script src="/js/rate-popover.js" defer></script>
     {{else}}
       <p>No cards in this deck yet.{{#if deck}} <a href="/decks/{{deck._id}}/cards">Add some in Manage Cards</a>.{{/if}}</p>
     {{/if}}

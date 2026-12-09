@@ -34,7 +34,7 @@ const makeClient = () => {
     const res = await fetch(baseUrl + path, { method, headers, body, redirect: 'manual' });
     store(res);
     const text = await res.text();
-    return { status: res.status, location: res.headers.get('location'), text };
+    return { status: res.status, location: res.headers.get('location'), headers: res.headers, text };
   };
   return { request };
 };
@@ -224,6 +224,21 @@ test('a game can be logged with no opponents', async () => {
   assert.equal(await GameRecord.countDocuments(), before + 1);
   const rec = await GameRecord.findOne({ result: 'draw', deck: aggro._id }).sort({ createdAt: -1 }).lean();
   assert.deepEqual(rec.opponents, []);
+});
+
+test('a half-filled opponent on quick log comes back to the dashboard with an error', async () => {
+  const aggro = await Deck.findOne({ name: 'Aggro' });
+  const before = await GameRecord.countDocuments();
+  const res = await alice.request('POST', '/game-records', {
+    deck_id: aggro._id.toString(),
+    ...opponentFields([{ name: 'OnlyAName', deck: '' }]),
+    result: 'win',
+  });
+  assert.equal(res.status, 302);
+  assert.equal(res.location, '/dashboard?logError=1');
+  assert.equal(await GameRecord.countDocuments(), before);
+  const dash = await alice.request('GET', res.location);
+  assert.match(dash.text, /That game wasn't saved/);
 });
 
 test('blank opponent rows are dropped, not rejected', async () => {
@@ -439,8 +454,8 @@ test('game page shows the deck as card stacks grouped by type', async () => {
   const rec = await logGame(alice, deck._id, solo('GameGridOpp'), 'win');
   const res = await alice.request('GET', `/game-records/${rec._id}`);
   assert.match(res.text, /class="deck-builder"/);
-  assert.match(res.text, /deck-group__title">Artifact/);
-  assert.match(res.text, /deck-group__title">Sorcery/);
+  assert.match(res.text, /stack-group__title">Artifacts/);
+  assert.match(res.text, /stack-group__title">Sorceries/);
 });
 
 test('game page shows a rated card that was cut from the deck', async () => {
@@ -452,7 +467,7 @@ test('game page shows a rated card that was cut from the deck', async () => {
   const res = await alice.request('GET', `/game-records/${rec._id}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /Sol Ring/);
-  assert.match(res.text, /deck-group__title">No longer in deck/);
+  assert.match(res.text, /stack-group__title">No longer in deck/);
 
   // Re-saving the page keeps the cut card's verdict.
   await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'replace' });
@@ -529,12 +544,19 @@ test('editing a game without changing its deck keeps its card notes', async () =
 
 // --- Deck page: card performance ---
 
-test('deck page 404s for a non-owner', async () => {
-  const deck = await ratedDeck('OwnerOnlyDeck');
+test("a friend viewing my public deck sees the cards but none of my ratings", async () => {
+  const deck = await ratedDeck('SharedDeck');
+  const g = await logGame(alice, deck._id, solo('SharedOpp'), 'win');
+  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'bad', 'cards[card-a][note]': 'secret note' });
   const fran = makeClient();
   await fran.request('POST', '/register', { username_input: 'Fran', password_input: 'hunter2hunter' });
   const res = await fran.request('GET', `/decks/${deck._id}`);
-  assert.equal(res.status, 404);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Sol Ring/);
+  assert.doesNotMatch(res.text, /secret note/);
+  assert.doesNotMatch(res.text, /popovertarget="card-pop-/);
+  const own = await alice.request('GET', `/decks/${deck._id}`);
+  assert.match(own.text, /secret note/);
 });
 
 test('deck page card opens a pop-up with its ratings and notes from every game', async () => {
@@ -563,9 +585,9 @@ test('deck page shows a grouped card grid with a stats sidebar', async () => {
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /class="deck-builder"/);
-  assert.match(res.text, /class="card-grid"/);
-  assert.match(res.text, /deck-group__title">Artifact/);
-  assert.match(res.text, /deck-group__title">Sorcery/);
+  assert.match(res.text, /class="stack"/);
+  assert.match(res.text, /stack-group__title">Artifacts/);
+  assert.match(res.text, /stack-group__title">Sorceries/);
   assert.match(res.text, /Deck size/);
   assert.match(res.text, /Mana curve/);
   assert.match(res.text, /Matchups/);
@@ -578,12 +600,12 @@ test('deck page toolbar switches to a list grouped by mana value', async () => {
     { scryfallId: 'lv-a', name: 'Sol Ring', typeLine: 'Artifact', cmc: 1, quantity: 1 },
     { scryfallId: 'lv-b', name: 'Cultivate', typeLine: 'Sorcery', cmc: 3, quantity: 1 },
   ]);
-  const res = await alice.request('GET', `/decks/${deck._id}?view=list&group=cmc&sort=cmc`);
+  const res = await alice.request('GET', `/decks/${deck._id}?view=list&group=cmc`);
   assert.equal(res.status, 200);
-  assert.match(res.text, /class="deck-list"/);
-  assert.doesNotMatch(res.text, /class="card-grid"/);
-  assert.match(res.text, /deck-group__title">1</);
-  assert.match(res.text, /deck-group__title">3</);
+  assert.match(res.text, /class="decklist"/);
+  assert.doesNotMatch(res.text, /class="stack"/);
+  assert.match(res.text, /<h3>1 <span>/);
+  assert.match(res.text, /<h3>3 <span>/);
   assert.match(res.text, /<option value="list" selected/);
 });
 
@@ -605,6 +627,68 @@ test('a game page save with long notes on a big deck is not rejected', async () 
   assert.equal(res.status, 302);
   const saved = await GameRecord.findById(rec._id).lean();
   assert.equal(saved.cardNotes.length, 120);
+});
+
+// --- CSV export ---
+const newPlayer = async (username) => {
+  const client = makeClient();
+  await client.request('POST', '/register', { username_input: username, password_input: 'hunter2hunter' });
+  await client.request('POST', '/decks', { name: `${username}Deck`, format: 'Modern' });
+  return { client, deck: await Deck.findOne({ name: `${username}Deck` }) };
+};
+
+test('exporting downloads the player\'s own games as CSV', async () => {
+  const { client, deck } = await newPlayer('CsvErin');
+  const other = await newPlayer('CsvFinn');
+  await logGame(client, deck._id, solo('CsvBurn', 'Ana'), 'win');
+  await logGame(other.client, other.deck._id, solo('CsvTron'), 'loss');
+
+  const { status, headers, text } = await client.request('GET', '/game-records/export');
+  assert.equal(status, 200);
+  assert.match(headers.get('content-type'), /^text\/csv/);
+  assert.match(headers.get('content-disposition'), /^attachment; filename="game-history\.csv"/);
+  assert.match(text, /"CsvErinDeck","Ana \(CsvBurn\)","win"/);
+  assert.ok(!text.includes('CsvTron'));
+});
+
+test('exporting needs a login', async () => {
+  const res = await makeClient().request('GET', '/game-records/export');
+  assert.equal(res.status, 302);
+});
+
+test('the export follows the page filters', async () => {
+  const { client, deck } = await newPlayer('CsvGwen');
+  await logGame(client, deck._id, solo('CsvWon'), 'win');
+  await logGame(client, deck._id, solo('CsvLost'), 'loss');
+
+  const page = await client.request('GET', '/game-records?result=win');
+  assert.ok(page.text.includes('href="/game-records/export?deck=&amp;result=win"'));
+
+  const { text } = await client.request('GET', '/game-records/export?deck=&result=win');
+  assert.ok(text.includes('CsvWon'));
+  assert.ok(!text.includes('CsvLost'));
+});
+
+test('a legacy game exports its old opponent deck', async () => {
+  const { client, deck } = await newPlayer('CsvHana');
+  await mongoose.connection.collection('gamerecords').insertOne({
+    user: deck.owner,
+    deck: deck._id,
+    opponentDeck: 'CsvLegacy',
+    result: 'draw',
+    createdAt: new Date(),
+  });
+  const { text } = await client.request('GET', '/game-records/export');
+  assert.match(text, /"CsvLegacy","draw"/);
+});
+
+test('an empty history offers no export, and the URL gives just the header', async () => {
+  const { client } = await newPlayer('CsvIvo');
+  const page = await client.request('GET', '/game-records');
+  assert.ok(!page.text.includes('/game-records/export'));
+  const { status, text } = await client.request('GET', '/game-records/export');
+  assert.equal(status, 200);
+  assert.equal(text, '"Date","Deck","Opponents","Result"\r\n');
 });
 
 export { makeClient, logGame, opponentFields };

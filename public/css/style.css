@@ -183,8 +183,14 @@ main h2 {
 }
 .deck-card h3 { font-family: 'Cinzel', serif; margin-bottom: 0.3rem; }
 .deck-card p { color: var(--ink-soft); font-size: 0.92rem; }
+.deck-card__commanders {
+  display: flex;
+  gap: 0.4rem;
+}
+
 .deck-card__commander {
   width: 100%;
+  min-width: 0;
   border-radius: 4px;
   margin-bottom: 0.8rem;
 }
@@ -612,6 +618,76 @@ main h2 {
 .cardlist__meta { color: var(--ink-soft); font-size: 0.85rem; margin-left: auto; }
 .cardlist li form { margin-left: 0.8rem; }
 
+/* Deck view: commander header + Moxfield-style type columns */
+.deck-hero { display: flex; gap: 1.6rem; align-items: flex-start; margin-bottom: 2rem; }
+.deck-hero__commanders { display: flex; gap: 0.6rem; flex-shrink: 0; width: 14rem; max-width: 40%; }
+.deck-hero__commanders:has(img + img) { width: 24rem; max-width: 55%; }
+.deck-hero__commander { width: 100%; min-width: 0; border-radius: 10px; box-shadow: var(--shadow-card); }
+.deck-hero__info { flex: 1; min-width: 0; }
+.deck-hero__desc { color: var(--ink-soft); margin-bottom: 1rem; }
+.deck-hero .deck-meta { margin-bottom: 0.8rem; }
+
+.decklist { columns: 3 16rem; column-gap: 2rem; }
+.decklist__group { break-inside: avoid; margin-bottom: 1.4rem; }
+.decklist__group h3 { font-family: 'Cinzel', serif; font-size: 1rem; margin-bottom: 0.3rem; }
+.decklist__group h3 span { color: var(--ink-soft); font-weight: 400; }
+/* inline-flex makes each row unbreakable, so the absolutely positioned hover preview
+   isn't fragmented into the columns. Otherwise, showing it rebalances the columns, the row
+   moves out from under the cursor and the preview flickers. */
+.decklist .cardlist li { position: relative; display: inline-flex; width: 100%; vertical-align: top; padding: 0.3rem 0.2rem; font-size: 0.92rem; }
+.decklist .cardlist__qty { min-width: 1.4rem; }
+.decklist .cardlist li:hover, .decklist .cardlist li:focus-within { background: rgba(31, 92, 153, 0.08); }
+.decklist .cardlist li:has(form) { flex-wrap: wrap; row-gap: 0.2rem; }
+.decklist .cardlist li:focus-visible { outline: 2px solid var(--mana-u); outline-offset: 1px; }
+.cardlist__preview {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: 14rem;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  z-index: 10;
+  pointer-events: none;
+}
+.cardlist li:hover .cardlist__preview, .cardlist li:focus-within .cardlist__preview { display: block; }
+/* Owner's note: pops up beside the card image (which is 14rem wide, centred
+   above the row), bottom-aligned with it. */
+.cardlist__note-preview {
+  display: none;
+  position: absolute;
+  left: calc(50% + 7.5rem);
+  bottom: 100%;
+  width: 14rem;
+  max-height: 12rem;
+  overflow: hidden;
+  padding: 0.5rem 0.7rem;
+  background: #fffdf6;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: pre-line;
+  z-index: 10;
+  pointer-events: none;
+}
+.cardlist li:hover .cardlist__note-preview, .cardlist li:focus-within .cardlist__note-preview { display: block; }
+/* No room beside the image on narrow screens: drop the note below the row. */
+@media (max-width: 860px) {
+  .cardlist__note-preview { left: 50%; bottom: auto; top: 100%; transform: translateX(-50%); }
+}
+.group-toggle { color: var(--ink-soft); font-size: 0.9rem; margin: 0; }
+.group-toggle a[aria-current="true"] { font-weight: 700; text-decoration: none; color: inherit; }
+.current-commander { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
+.current-commander img { width: 4rem; border-radius: 4px; box-shadow: var(--shadow-card); }
+@media (max-width: 520px) {
+  .deck-hero { flex-direction: column; }
+  .deck-hero__commanders { max-width: 60%; }
+  .deck-hero__commanders:has(img + img) { max-width: 100%; }
+}
+
 .deck-cards-view { margin-bottom: 1.6rem; }
 .deck-cards-view__head {
   display: flex;
@@ -656,8 +732,7 @@ main h2 {
   color: var(--ink-soft);
 }
 
-/* ============================================================
-   GAME PAGE — rating pop-up controls
+/* =====================================================   GAME PAGE — rating pop-up controls
    ============================================================ */
 .rate-row__choices { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.9rem; }
 .rate-choice {
@@ -793,16 +868,16 @@ main.deck-builder { max-width: 1600px; }
 .db-hint { color: var(--ink-soft); font-size: 0.88rem; margin-bottom: 0.8rem; }
 
 /* Grid view: each group is a column of overlapping cards (only the title
-   strip of each shows) that fans out on hover; list view stacks groups. */
-.deck-groups--grid {
+   strip of each shows) the hovered card lifts above the rest. */
+.stack-groups {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 1.2rem 1rem;
   align-items: start;
 }
-.deck-group { margin-bottom: 1.4rem; min-width: 0; }
-.deck-groups--grid .deck-group { margin-bottom: 0; }
-.deck-group__head {
+.stack-group { margin-bottom: 1.4rem; min-width: 0; }
+.stack-groups .stack-group { margin-bottom: 0; }
+.stack-group__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -813,16 +888,16 @@ main.deck-builder { max-width: 1600px; }
   padding: 0.45rem 0.8rem;
   margin-bottom: 0.7rem;
 }
-.deck-group__title { font-size: 1rem; margin: 0; }
-.deck-group__qty { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+.stack-group__title { font-size: 1rem; margin: 0; }
+.stack-group__qty { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
 
-.card-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-/* Card height is ~139% of its width; a -121% top margin (percent of width)
-   leaves the top ~18% — the name line — of each earlier card showing. */
-.card-tile { position: relative; }
-.card-tile + .card-tile { margin-top: -121%; }
-.card-tile:hover, .card-tile:focus-within { z-index: 2; }
-.card-tile__btn {
+.stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Card height is ~139% of its width; a -116% top margin (percent of width)
+   leaves the top ~17% of each earlier card (name line and badges) showing. */
+.stack-card { position: relative; }
+.stack-card + .stack-card { margin-top: -116%; }
+.stack-card:hover, .stack-card:focus-within { z-index: 2; }
+.stack-card__face {
   display: block;
   width: 100%;
   padding: 0;
@@ -834,10 +909,10 @@ main.deck-builder { max-width: 1600px; }
   box-shadow: 0 -2px 6px rgb(0 0 0 / 0.45);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.card-tile__btn:hover,
-.card-tile__btn:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--accent), 0 8px 18px rgb(0 0 0 / 0.5); }
-.card-tile__btn img { display: block; width: 100%; height: auto; aspect-ratio: 488 / 680; }
-.card-tile__text {
+.stack-card__face:hover,
+.stack-card__face:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--accent), 0 8px 18px rgb(0 0 0 / 0.5); }
+.stack-card__face img { display: block; width: 100%; height: auto; aspect-ratio: 488 / 680; }
+.stack-card__text {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -849,8 +924,8 @@ main.deck-builder { max-width: 1600px; }
   text-align: left;
   font-size: 0.85rem;
 }
-.card-tile__text span { color: var(--ink-soft); font-size: 0.78rem; }
-.card-tile__qty {
+.stack-card__text span { color: var(--ink-soft); font-size: 0.78rem; }
+.stack-card__qty {
   position: absolute;
   top: 5%;
   left: -0.35rem;
@@ -865,7 +940,7 @@ main.deck-builder { max-width: 1600px; }
   pointer-events: none;
 }
 /* Rating summary rides on the card's name strip so it stays visible in a stack. */
-.card-tile__tally {
+.stack-card__tally {
   position: absolute;
   top: 10.5%;  /* just under the name line, clear of the mana cost */
   right: 0.3rem;
@@ -873,7 +948,7 @@ main.deck-builder { max-width: 1600px; }
   gap: 0.2rem;
   pointer-events: none;
 }
-.card-tile__tally > * {
+.stack-card__tally > * {
   padding: 0.05rem 0.3rem;
   border-radius: 3px;
   background: rgb(0 0 0 / 0.85);
@@ -882,9 +957,6 @@ main.deck-builder { max-width: 1600px; }
   line-height: 1.3;
 }
 
-.deck-list { list-style: none; margin: 0; padding: 0; }
-.deck-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.2rem; border-bottom: 1px solid var(--rule); }
-.deck-list .cardlist__meta { margin-left: auto; }
 
 .db-side { position: sticky; top: 1rem; }
 .db-side__section + .db-side__section { margin-top: 1.4rem; }
@@ -913,5 +985,69 @@ main.deck-builder { max-width: 1600px; }
   .db-body { grid-template-columns: 1fr; }
   .db-side { position: static; }
   .db-field--filter { margin-left: 0; }
-  .deck-groups--grid { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  .stack-groups { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+}
+=======
+.deck-import { margin-bottom: 1.6rem; }
+.deck-cards-view .deck-import { margin-top: 1.6rem; }
+.deck-import summary { cursor: pointer; font-family: 'Cinzel', serif; font-weight: 700; }
+.deck-import textarea { width: 100%; font-family: monospace; margin: 0.4rem 0 0.8rem; }
+.import-result { border-left: 4px solid var(--mana-u); padding: 0.4rem 0.8rem; margin: 0.6rem 0; }
+
+.card-note { display: flex; gap: 1.6rem; align-items: flex-start; }
+.card-note__image { width: 16rem; max-width: 45%; border-radius: 12px; box-shadow: var(--shadow-card); }
+.card-note__form { flex: 1; min-width: 0; }
+.card-note__form textarea { width: 100%; margin: 0.4rem 0 0.8rem; }
+.card-note__form form + form { margin-top: 1.2rem; }
+.cardlist__note { font-size: 0.8rem; }
+.cardlist__proxy { margin-left: 0.4rem; font-size: 0.75rem; font-weight: 700; color: var(--mana-u); text-decoration: none; }
+@media (max-width: 520px) {
+  .card-note { flex-direction: column; }
+  .card-note__image { max-width: 70%; }
+}
+
+/* Profile page */
+.profile-head { margin-bottom: 1.5rem; }
+.profile-meta { color: var(--ink-soft); }
+.profile-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
+.profile-layout h2 { font-family: 'Cinzel', serif; font-size: 1.1rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.3rem; }
+.profile-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.profile-list li { padding: 0.35rem 0; border-bottom: 1px solid var(--rule); }
+.hidden-deck { filter: blur(3px); user-select: none; }
+.visibility-badge { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.4rem; margin-left: 0.4rem; }
+@media (max-width: 860px) { .profile-layout { grid-template-columns: 1fr; } }
+
+.comment-form textarea { width: 100%; box-sizing: border-box; margin-bottom: 0.5rem; }
+.comment { border-top: 1px solid rgba(128, 128, 128, 0.3); padding: 0.5rem 0; }
+.comment-meta { font-size: 0.85em; opacity: 0.8; margin: 0 0 0.25rem; }
+.comment-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 0.25rem; }
+
+/* ---- Deck helper (chat panel on the deck page) ---- */
+.deck-assistant {
+  margin: 1.6rem 0;
+  padding: 1.2rem;
+  background: var(--paper-deep);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.deck-assistant h2 { margin-top: 0; }
+.deck-assistant__hint { color: var(--ink-soft); font-size: 0.9rem; }
+.deck-assistant__log { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.deck-assistant__log .card-grid { margin-bottom: 0; }
+.deck-assistant__msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deck-assistant__msg--user { font-weight: 600; }
+.deck-assistant__msg--user::before { content: 'You: '; color: var(--ink-soft); }
+.deck-assistant__msg--status { color: var(--ink-soft); font-style: italic; }
+.deck-assistant__form { display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; }
+.deck-assistant__form .form-group { flex: 1 1 14rem; margin-bottom: 0; }
+.stack-card__proxy {
+  position: absolute;
+  top: 5%;
+  left: 1.3rem;
+  margin: 0;
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.85);
+  color: #9cc3ff;
+  pointer-events: none;
 }

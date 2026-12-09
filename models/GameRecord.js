@@ -67,6 +67,12 @@ const gameRecordSchema = new mongoose.Schema(
       type: [cardNoteSchema],
       default: [],
     },
+    // Optional: the playgroup this game was played in.
+    playgroup: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Playgroup',
+      index: true,
+    },
   },
   { timestamps: true }
 );
