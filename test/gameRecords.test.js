@@ -434,6 +434,15 @@ test('game page cards open a rating pop-up, and a rated card shows its rating', 
   assert.match(res.text, /class="card-rating card-rating--good"/);
 });
 
+test('game page shows the deck as card stacks grouped by type', async () => {
+  const deck = await ratedDeck('GameGridDeck');
+  const rec = await logGame(alice, deck._id, solo('GameGridOpp'), 'win');
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.match(res.text, /class="deck-builder"/);
+  assert.match(res.text, /deck-group__title">Artifact/);
+  assert.match(res.text, /deck-group__title">Sorcery/);
+});
+
 test('game page shows a rated card that was cut from the deck', async () => {
   const deck = await ratedDeck('CutDeck');
   const rec = await logGame(alice, deck._id, solo('CutOpp'), 'win');
@@ -443,7 +452,7 @@ test('game page shows a rated card that was cut from the deck', async () => {
   const res = await alice.request('GET', `/game-records/${rec._id}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /Sol Ring/);
-  assert.match(res.text, /no longer in deck/);
+  assert.match(res.text, /deck-group__title">No longer in deck/);
 
   // Re-saving the page keeps the cut card's verdict.
   await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'replace' });
@@ -548,16 +557,42 @@ test('deck page card opens a pop-up with its ratings and notes from every game',
   assert.match(pop, new RegExp(`/game-records/${g2._id}`));
 });
 
-test('deck page is back to the plain card list with record, matchups and trend', async () => {
-  const deck = await ratedDeck('PlainDeck');
-  await logGame(alice, deck._id, solo('PlainOpp'), 'win');
+test('deck page shows a grouped card grid with a stats sidebar', async () => {
+  const deck = await ratedDeck('GridDeck');
+  await logGame(alice, deck._id, solo('GridOpp'), 'win');
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Cards \(2\)/);
-  assert.match(res.text, /Artifact/); // card meta line
+  assert.match(res.text, /class="deck-builder"/);
+  assert.match(res.text, /class="card-grid"/);
+  assert.match(res.text, /deck-group__title">Artifact/);
+  assert.match(res.text, /deck-group__title">Sorcery/);
+  assert.match(res.text, /Deck size/);
+  assert.match(res.text, /Mana curve/);
   assert.match(res.text, /Matchups/);
   assert.match(res.text, /Weekly win rate/);
-  assert.doesNotMatch(res.text, /Needs replacing|Cut cards/);
+  assert.match(res.text, /popovertarget="card-pop-card-a"/);
+});
+
+test('deck page toolbar switches to a list grouped by mana value', async () => {
+  const deck = await ratedDeck('ListViewDeck', [
+    { scryfallId: 'lv-a', name: 'Sol Ring', typeLine: 'Artifact', cmc: 1, quantity: 1 },
+    { scryfallId: 'lv-b', name: 'Cultivate', typeLine: 'Sorcery', cmc: 3, quantity: 1 },
+  ]);
+  const res = await alice.request('GET', `/decks/${deck._id}?view=list&group=cmc&sort=cmc`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /class="deck-list"/);
+  assert.doesNotMatch(res.text, /class="card-grid"/);
+  assert.match(res.text, /deck-group__title">1</);
+  assert.match(res.text, /deck-group__title">3</);
+  assert.match(res.text, /<option value="list" selected/);
+});
+
+test('deck page filter narrows the cards by name', async () => {
+  const deck = await ratedDeck('FilterDeck');
+  const res = await alice.request('GET', `/decks/${deck._id}?q=sol`);
+  assert.match(res.text, /popovertarget="card-pop-card-a"/);
+  assert.doesNotMatch(res.text, /popovertarget="card-pop-card-b"/);
+  assert.match(res.text, /value="sol"/);
 });
 
 test('a game page save with long notes on a big deck is not rejected', async () => {

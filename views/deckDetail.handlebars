@@ -1,91 +1,177 @@
-<main>
-  <p><a href="/dashboard">&larr; Back to dashboard</a></p>
-  <h1>{{deck.name}}</h1>
-  <p class="deck-meta">
-    {{deck.format}}{{#if deck.commander}} &middot; {{deck.commander}}{{/if}}{{#if deck.archetype}} &middot; {{deck.archetype}}{{/if}}{{#if deck.colors.length}} &middot; {{#each deck.colors}}{{this}} {{/each}}{{/if}}
-  </p>
+<main class="deck-builder">
+  <div class="db-head">
+    <p><a href="/dashboard">&larr; Back to dashboard</a></p>
+    <h1>{{deck.name}}</h1>
+    <p class="deck-meta">
+      {{deck.format}}{{#if deck.commander}} &middot; {{deck.commander}}{{/if}}{{#if deck.archetype}} &middot; {{deck.archetype}}{{/if}}{{#if deck.colors.length}} &middot; {{#each deck.colors}}{{this}} {{/each}}{{/if}}
+    </p>
+  </div>
 
-  <section class="deck-cards-view">
-    <div class="deck-cards-view__head">
-      <h2>Cards ({{cardCount}})</h2>
-      <a href="/decks/{{deck._id}}/cards" class="button">Manage Cards</a>
+  {{!-- Plain GET form: the selects submit on change, and the filter's button
+        submits for keyboard users. Works without JavaScript via the button. --}}
+  <form class="db-toolbar db-panel" method="GET" action="/decks/{{deck._id}}">
+    <div class="db-field">
+      <span class="db-field__label">Add card</span>
+      <a href="/decks/{{deck._id}}/cards" class="db-btn db-btn--accent"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Card search</a>
     </div>
-    {{#if cards.length}}
-      <p class="matchup-note">Click a card to see how it has done in your games.</p>
-      <ul class="cardlist">
-        {{#each cards}}
-          <li>
-            <span class="cardlist__qty">{{this.quantity}}&times;</span>
-            <button type="button" class="cardlist__name card-link" popovertarget="card-pop-{{this.scryfallId}}">{{this.name}}</button>
-            <span class="cardlist__meta">{{this.manaCost}} &middot; {{this.typeLine}}</span>
-            {{> cardHistoryPopover}}
-          </li>
-        {{/each}}
-      </ul>
-    {{else}}
-      <p>No cards in this deck yet. <a href="/decks/{{deck._id}}/cards">Add some</a>.</p>
-    {{/if}}
-  </section>
-
-  <section class="deck-stats">
-    <h2>Record</h2>
-    {{#if stats.total}}
-      <p class="big-winrate">{{stats.winRate}}% win rate <span>({{stats.wins}}&ndash;{{stats.losses}}&ndash;{{stats.draws}})</span></p>
-      <div class="bar-row">
-        <span class="bar-label">Wins</span>
-        <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{percent stats.wins stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.wins}}</span>
+    <label class="db-field">
+      <span class="db-field__label">View as</span>
+      <select name="view" onchange="this.form.submit()">
+        <option value="grid" {{#if (eq options.view 'grid')}}selected{{/if}}>Grid</option>
+        <option value="list" {{#if (eq options.view 'list')}}selected{{/if}}>List</option>
+      </select>
+    </label>
+    <label class="db-field">
+      <span class="db-field__label">Group by</span>
+      <select name="group" onchange="this.form.submit()">
+        <option value="type" {{#if (eq options.group 'type')}}selected{{/if}}>Card type</option>
+        <option value="cmc" {{#if (eq options.group 'cmc')}}selected{{/if}}>Mana value</option>
+        <option value="color" {{#if (eq options.group 'color')}}selected{{/if}}>Color</option>
+        <option value="none" {{#if (eq options.group 'none')}}selected{{/if}}>No grouping</option>
+      </select>
+    </label>
+    <label class="db-field">
+      <span class="db-field__label">Sort by</span>
+      <select name="sort" onchange="this.form.submit()">
+        <option value="name" {{#if (eq options.sort 'name')}}selected{{/if}}>Alphabet</option>
+        <option value="cmc" {{#if (eq options.sort 'cmc')}}selected{{/if}}>Mana value</option>
+      </select>
+    </label>
+    <div class="db-field db-field--filter">
+      <label class="db-field__label" for="deck-filter">Local filter</label>
+      <div class="db-filter">
+        <input type="search" id="deck-filter" name="q" value="{{options.q}}" placeholder="Filter deck (e.g. Sol Ring)" />
+        <button type="submit" class="db-btn" aria-label="Apply"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
       </div>
-      <div class="bar-row">
-        <span class="bar-label">Losses</span>
-        <span class="bar"><span class="bar__fill bar__fill--loss" style="width: {{percent stats.losses stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.losses}}</span>
-      </div>
-      <div class="bar-row">
-        <span class="bar-label">Draws</span>
-        <span class="bar"><span class="bar__fill bar__fill--draw" style="width: {{percent stats.draws stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.draws}}</span>
-      </div>
-    {{else}}
-      <p>No games logged for this deck yet.</p>
-    {{/if}}
-  </section>
+    </div>
+  </form>
 
-  {{#if stats.matchups.length}}
-    <section class="deck-stats">
-      <h2>Matchups</h2>
-      <p class="matchup-note">One row per opponent deck faced &mdash; a multiplayer game counts once per opponent, so these totals can add up to more than your games played.</p>
-      <table class="matchup-table">
-        <thead>
-          <tr><th>Opponent</th><th>W&ndash;L&ndash;D</th><th>Win rate</th></tr>
-        </thead>
-        <tbody>
-          {{#each stats.matchups}}
-            <tr>
-              <td>{{this.opponent}}</td>
-              <td>{{this.wins}}&ndash;{{this.losses}}&ndash;{{this.draws}}</td>
-              <td>
-                <span class="bar bar--inline"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
-                {{this.winRate}}%
-              </td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </section>
-  {{/if}}
-
-  {{#if stats.trend.length}}
-    <section class="deck-stats">
-      <h2>Weekly win rate</h2>
-      {{#each stats.trend}}
-        <div class="bar-row">
-          <span class="bar-label">{{this.week}}</span>
-          <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
-          <span class="bar-val">{{this.winRate}}% ({{this.games}})</span>
-        </div>
+  <div class="db-body">
+    <section class="db-cards db-panel">
+      <h2 class="db-cards__title">Cards ({{cardCount}})</h2>
+      <p class="db-hint">Click a card to see how it has done in your games.</p>
+      <div class="deck-groups deck-groups--{{options.view}}">
+      {{#each groups}}
+        <section class="deck-group">
+          <div class="deck-group__head">
+            <h3 class="deck-group__title">{{this.label}}</h3>
+            <span class="deck-group__qty">Qty: {{this.count}}</span>
+          </div>
+          {{#if (eq ../options.view 'grid')}}
+            <ul class="card-grid">
+              {{#each this.cards}}
+                <li class="card-tile">
+                  <button type="button" class="card-tile__btn" popovertarget="card-pop-{{this.scryfallId}}" aria-label="{{this.name}}">
+                    {{#if this.imageUrl}}
+                      <img src="{{this.imageUrl}}" alt="{{this.name}}" loading="lazy" />
+                    {{else}}
+                      <span class="card-tile__text"><strong>{{this.name}}</strong><span>{{this.typeLine}}</span></span>
+                    {{/if}}
+                  </button>
+                  <span class="card-tile__qty">{{this.quantity}}</span>
+                  {{#if this.notes.length}}
+                    <span class="card-tile__tally" aria-label="{{this.good}} good, {{this.bad}} bad, {{this.replace}} replace">
+                      {{#if this.good}}<span class="card-rating--good"><i class="fa-solid fa-thumbs-up" aria-hidden="true"></i> {{this.good}}</span>{{/if}}
+                      {{#if this.bad}}<span class="card-rating--bad"><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i> {{this.bad}}</span>{{/if}}
+                      {{#if this.replace}}<span class="card-rating--replace"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{this.replace}}</span>{{/if}}
+                    </span>
+                  {{/if}}
+                  {{> cardHistoryPopover}}
+                </li>
+              {{/each}}
+            </ul>
+          {{else}}
+            <ul class="deck-list">
+              {{#each this.cards}}
+                <li>
+                  <span class="cardlist__qty">{{this.quantity}}&times;</span>
+                  <button type="button" class="card-link" popovertarget="card-pop-{{this.scryfallId}}">{{this.name}}</button>
+                  <span class="cardlist__meta">{{#if this.manaCost}}{{this.manaCost}} &middot; {{/if}}{{this.typeLine}}</span>
+                  {{> cardHistoryPopover}}
+                </li>
+              {{/each}}
+            </ul>
+          {{/if}}
+        </section>
+      {{else}}
+        {{#if options.q}}
+          <p>No cards match &ldquo;{{options.q}}&rdquo;. <a href="/decks/{{deck._id}}">Clear filter</a>.</p>
+        {{else}}
+          <p>No cards in this deck yet. <a href="/decks/{{deck._id}}/cards">Add some</a>.</p>
+        {{/if}}
       {{/each}}
+      </div>
     </section>
-  {{/if}}
 
+    <aside class="db-side db-panel">
+      <section class="db-side__section">
+        <h2>Deck info</h2>
+        <dl class="db-facts">
+          <dt>Deck size</dt><dd>{{cardCount}}</dd>
+          <dt>Games</dt><dd>{{stats.total}}</dd>
+          <dt>W&ndash;L&ndash;D</dt><dd>{{stats.wins}}&ndash;{{stats.losses}}&ndash;{{stats.draws}}</dd>
+        </dl>
+        {{#if stats.total}}
+          <p class="big-winrate">{{stats.winRate}}% win rate</p>
+        {{else}}
+          <p class="db-hint">No games logged for this deck yet.</p>
+        {{/if}}
+      </section>
+
+      {{#if insights.colors.length}}
+        <section class="db-side__section">
+          <h2>Colors</h2>
+          {{#each insights.colors}}
+            <div class="bar-row">
+              <span class="bar-label"><span class="mana-dot mana-dot--{{this.color}}" aria-hidden="true"></span>{{this.color}}</span>
+              <span class="bar"><span class="bar__fill bar__fill--mana-{{this.color}}" style="width: {{this.pct}}%"></span></span>
+              <span class="bar-val">{{this.count}}</span>
+            </div>
+          {{/each}}
+        </section>
+      {{/if}}
+
+      {{#if insights.nonlandTotal}}
+        <section class="db-side__section">
+          <h2>Mana curve</h2>
+          <div class="curve" role="img" aria-label="Mana curve of nonland cards">
+            {{#each insights.manaCurve}}
+              <div class="curve__col">
+                <span class="curve__count">{{#if this.count}}{{this.count}}{{/if}}</span>
+                <span class="curve__bar" style="height: {{this.pct}}%"></span>
+                <span class="curve__label">{{this.bucket}}</span>
+              </div>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+
+      {{#if stats.matchups.length}}
+        <section class="db-side__section">
+          <h2>Matchups</h2>
+          <table class="matchup-table">
+            <thead><tr><th>Opponent</th><th>W&ndash;L&ndash;D</th><th>Win</th></tr></thead>
+            <tbody>
+              {{#each stats.matchups}}
+                <tr><td>{{this.opponent}}</td><td>{{this.wins}}&ndash;{{this.losses}}&ndash;{{this.draws}}</td><td>{{this.winRate}}%</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </section>
+      {{/if}}
+
+      {{#if stats.trend.length}}
+        <section class="db-side__section">
+          <h2>Weekly win rate</h2>
+          {{#each stats.trend}}
+            <div class="bar-row">
+              <span class="bar-label">{{this.week}}</span>
+              <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
+              <span class="bar-val">{{this.winRate}}% ({{this.games}})</span>
+            </div>
+          {{/each}}
+        </section>
+      {{/if}}
+    </aside>
+  </div>
 </main>

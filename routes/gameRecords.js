@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Deck, GameRecord, GAME_RESULTS, MAX_OPPONENTS, CARD_RATINGS, opponentList } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { parseCardNotes } from '../lib/cardPerformance.js';
+import { readViewOptions, groupDeckCards } from '../lib/deckView.js';
 
 const router = express.Router();
 
@@ -121,18 +122,12 @@ router.get('/game-records/:id', requireAuth, async (req, res, next) => {
     const deck = await Deck.findOne({ _id: record.deck, owner: req.currentUser._id }).lean();
 
     const notes = new Map((record.cardNotes || []).map((n) => [n.scryfallId, n]));
-    const deckCards = [...(deck?.cards || [])].sort(
-      (a, b) => (a.typeLine || '').localeCompare(b.typeLine || '') || a.name.localeCompare(b.name)
-    );
-    const toRow = (scryfallId, name, cut) => {
-      const n = notes.get(scryfallId);
-      return { scryfallId, name, cut, rating: n?.rating || '', note: n?.note || '' };
-    };
+    const withNote = (c) => ({ ...c, rating: notes.get(c.scryfallId)?.rating || '', note: notes.get(c.scryfallId)?.note || '' });
+    const deckCards = deck?.cards || [];
+    const groups = groupDeckCards(deckCards.map(withNote), readViewOptions(), deck?.commander);
     const inDeck = new Set(deckCards.map((c) => c.scryfallId));
-    const rows = [
-      ...deckCards.map((c) => toRow(c.scryfallId, c.name, false)),
-      ...[...notes.values()].filter((n) => !inDeck.has(n.scryfallId)).map((n) => toRow(n.scryfallId, n.name, true)),
-    ];
+    const cut = [...notes.values()].filter((n) => !inDeck.has(n.scryfallId)).map((n) => withNote({ scryfallId: n.scryfallId, name: n.name }));
+    if (cut.length) groups.push({ label: 'No longer in deck', count: cut.length, cards: cut });
 
     res.render('gameDetail', {
       title: deck ? `Game — ${deck.name}` : 'Game',
@@ -143,7 +138,7 @@ router.get('/game-records/:id', requireAuth, async (req, res, next) => {
         opponents: opponentList(record),
       },
       deck,
-      rows,
+      groups,
       ratings: ['', ...CARD_RATINGS],
     });
   } catch (err) {

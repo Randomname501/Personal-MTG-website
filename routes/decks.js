@@ -4,6 +4,8 @@ import { Deck, GameRecord, DECK_FORMATS, MTG_COLORS } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getDeckStats } from '../lib/stats.js';
 import { getCardPerformance } from '../lib/cardPerformance.js';
+import { getCardInsights } from '../lib/cardInsights.js';
+import { readViewOptions, groupDeckCards } from '../lib/deckView.js';
 import { searchCards, getCardById, getCardByName } from '../lib/scryfall.js';
 
 const router = express.Router();
@@ -73,12 +75,15 @@ router.get('/decks/:id', requireAuth, async (req, res, next) => {
     ]);
     const cards = deck.toObject().cards || [];
     const cardCount = cards.reduce((sum, c) => sum + c.quantity, 0);
+    const options = readViewOptions(req.query);
     res.render('deckDetail', {
       title: deck.name,
       deck: deck.toObject(),
       stats,
       cardCount,
-      cards: getCardPerformance(cards, games),
+      options,
+      groups: groupDeckCards(getCardPerformance(cards, games), options, deck.commander),
+      insights: getCardInsights(cards),
     });
   } catch (err) {
     next(err);

@@ -659,7 +659,6 @@ main h2 {
 /* ============================================================
    GAME PAGE — rating pop-up controls
    ============================================================ */
-.rate-row--cut { opacity: 0.75; }
 .rate-row__choices { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.9rem; }
 .rate-choice {
   display: inline-flex;
@@ -718,3 +717,201 @@ main h2 {
 .card-rating--good { color: var(--mana-g); }
 .card-rating--bad { color: var(--mana-r); }
 .card-rating--replace { color: var(--mana-b); }
+
+/* ============================================================
+   DECK BUILDER  (deck page: toolbar, card grid, stats sidebar)
+   Dark panels re-point the shared tokens, so the bar, table and
+   pop-up rules inside them pick up the dark palette unchanged.
+   ============================================================ */
+main.deck-builder { max-width: 1600px; }
+.db-panel {
+  --ink: #ece8e1;
+  --ink-soft: #a7a1ab;
+  --rule: #3b3842;
+  --paper: #26242b;
+  --paper-deep: #34313a;
+  --mana-b: #a99fd0;            /* swamp ink is invisible on dark; lift it */
+  --mana-g: #5cbf74;
+  --mana-r: #ef6a4f;
+  --accent: #f28c1b;
+  background: #1f1d23;
+  color: var(--ink);
+  border: 1px solid #34313a;
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+}
+.db-panel a { color: var(--accent); }
+
+.db-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.db-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 9rem; }
+.db-field__label { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+.db-field select,
+.db-filter input {
+  background: #2c2a31;
+  color: var(--ink);
+  border: 1px solid #45414d;
+  border-radius: 4px;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+}
+.db-field--filter { margin-left: auto; min-width: min(18rem, 100%); }
+.db-filter { display: flex; }
+.db-filter input { flex: 1; min-width: 0; border-radius: 4px 0 0 4px; }
+.db-filter .db-btn { border-radius: 0 4px 4px 0; }
+.db-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #45414d;
+  border-radius: 4px;
+  background: #2c2a31;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.db-panel a.db-btn { color: var(--ink); }
+.db-panel a.db-btn--accent,
+.db-btn--accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.db-btn:hover { filter: brightness(1.12); }
+
+.db-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1rem;
+  align-items: start;
+}
+.db-cards__title { font-size: 1.1rem; margin-bottom: 0.2rem; }
+.db-hint { color: var(--ink-soft); font-size: 0.88rem; margin-bottom: 0.8rem; }
+
+/* Grid view: each group is a column of overlapping cards (only the title
+   strip of each shows) that fans out on hover; list view stacks groups. */
+.deck-groups--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1.2rem 1rem;
+  align-items: start;
+}
+.deck-group { margin-bottom: 1.4rem; min-width: 0; }
+.deck-groups--grid .deck-group { margin-bottom: 0; }
+.deck-group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  background: #2a2830;
+  border: 1px solid #3b3842;
+  border-radius: 4px;
+  padding: 0.45rem 0.8rem;
+  margin-bottom: 0.7rem;
+}
+.deck-group__title { font-size: 1rem; margin: 0; }
+.deck-group__qty { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+
+.card-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Card height is ~139% of its width; a -121% top margin (percent of width)
+   leaves the top ~18% — the name line — of each earlier card showing. */
+.card-tile { position: relative; }
+.card-tile + .card-tile { margin-top: -121%; }
+.card-tile:hover, .card-tile:focus-within { z-index: 2; }
+.card-tile__btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 4.75% / 3.5%;
+  overflow: hidden;
+  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card-tile__btn:hover,
+.card-tile__btn:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--accent), 0 8px 18px rgb(0 0 0 / 0.5); }
+.card-tile__btn img { display: block; width: 100%; height: auto; aspect-ratio: 488 / 680; }
+.card-tile__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  aspect-ratio: 488 / 680;
+  padding: 0.55rem 0.7rem;
+  background: #2c2a31;
+  color: var(--ink);
+  border: 1px solid #45414d;
+  text-align: left;
+  font-size: 0.85rem;
+}
+.card-tile__text span { color: var(--ink-soft); font-size: 0.78rem; }
+.card-tile__qty {
+  position: absolute;
+  top: 5%;
+  left: -0.35rem;
+  min-width: 1.4rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+/* Rating summary rides on the card's name strip so it stays visible in a stack. */
+.card-tile__tally {
+  position: absolute;
+  top: 10.5%;  /* just under the name line, clear of the mana cost */
+  right: 0.3rem;
+  display: flex;
+  gap: 0.2rem;
+  pointer-events: none;
+}
+.card-tile__tally > * {
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.85);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.deck-list { list-style: none; margin: 0; padding: 0; }
+.deck-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.2rem; border-bottom: 1px solid var(--rule); }
+.deck-list .cardlist__meta { margin-left: auto; }
+
+.db-side { position: sticky; top: 1rem; }
+.db-side__section + .db-side__section { margin-top: 1.4rem; }
+.db-side h2 { font-size: 1rem; margin-bottom: 0.6rem; }
+.db-facts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0 0 0.6rem; }
+.db-facts dt { color: var(--ink-soft); }
+.db-facts dd { margin: 0; font-weight: 600; }
+.db-side .big-winrate { font-size: 1.3rem; }
+.db-side .matchup-table { width: 100%; font-size: 0.85rem; }
+
+.mana-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: -0.05rem; }
+.mana-dot--W, .bar__fill--mana-W { background: var(--mana-w); }
+.mana-dot--U, .bar__fill--mana-U { background: #4b8fd6; }
+.mana-dot--B, .bar__fill--mana-B { background: #8d86a0; }
+.mana-dot--R, .bar__fill--mana-R { background: #e0563b; }
+.mana-dot--G, .bar__fill--mana-G { background: #4fa463; }
+.mana-dot--C, .bar__fill--mana-C { background: #9a96a0; }
+
+.curve { display: flex; align-items: stretch; gap: 0.35rem; height: 9rem; }
+.curve__col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.2rem; }
+.curve__count { font-size: 0.75rem; color: var(--ink); min-height: 1em; }
+.curve__bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+.curve__label { font-size: 0.75rem; color: var(--ink-soft); }
+
+@media (max-width: 900px) {
+  .db-body { grid-template-columns: 1fr; }
+  .db-side { position: static; }
+  .db-field--filter { margin-left: 0; }
+  .deck-groups--grid { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+}

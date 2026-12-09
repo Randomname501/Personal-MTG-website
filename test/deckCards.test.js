@@ -192,12 +192,12 @@ test('a non-owner cannot remove a card', async () => {
   assert.ok(updated.cards.find((c) => c.scryfallId === 'abc-123'), 'card untouched');
 });
 
-test('deck detail shows the card list and a Manage Cards button for the owner', async () => {
+test('deck detail shows the card list and a card search link for the owner', async () => {
   const deck = await aliceDeck(); // has Counterspell from Task 3
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /Counterspell/);
-  assert.match(res.text, /Manage Cards/);
+  assert.match(res.text, new RegExp(`href="/decks/${deck._id}/cards"[^>]*>[^<]*<i[^>]*></i> Card search`));
 });
 
 test('deck detail is hidden from a non-owner', async () => {
