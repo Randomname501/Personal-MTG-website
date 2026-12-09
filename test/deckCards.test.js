@@ -281,23 +281,22 @@ test('a non-owner cannot remove a card', async () => {
   assert.ok(updated.cards.find((c) => c.scryfallId === 'abc-123'), 'card untouched');
 });
 
-test('deck detail shows the card list and a Manage Cards button for the owner', async () => {
+test('deck detail shows the card list and a card search link for the owner', async () => {
   const deck = await aliceDeck(); // has Counterspell from Task 3
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /Counterspell/);
   assert.match(res.text, /Manage Cards/);
-  assert.match(res.text, /<li tabindex="0">/);
 });
 
-test('deck detail shows the card list but no Manage button to a non-owner', async () => {
+test('a private deck is hidden from a non-owner', async () => {
   const deck = await aliceDeck();
+  await alice.request('POST', `/decks/${deck._id}/visibility`, { visibility: 'private' });
   const frank = makeClient();
   await frank.request('POST', '/register', { username_input: 'Frank', password_input: 'hunter2hunter' });
   const res = await frank.request('GET', `/decks/${deck._id}`);
-  assert.equal(res.status, 200);
-  assert.match(res.text, /Counterspell/); // list is public
-  assert.doesNotMatch(res.text, /Manage Cards/); // but the button is owner-only
+  assert.equal(res.status, 404);
+  await alice.request('POST', `/decks/${deck._id}/visibility`, { visibility: 'public' });
 });
 
 test('adding with no scryfall_id redirects without modifying the deck', async () => {
@@ -333,13 +332,12 @@ test('deck detail shows the card count (sum of quantities)', async () => {
   assert.match(res.text, /Cards \(2\)/);
 });
 
-test('deck detail shows the card breakdown for a deck with cards', async () => {
+test('deck detail shows the mana curve and colors for a deck with cards', async () => {
   const deck = await aliceDeck(); // holds Counterspell (Instant), from earlier tests
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Card breakdown/);
   assert.match(res.text, /Mana curve/);
-  assert.match(res.text, /Instant/); // Counterspell's primary type
+  assert.match(res.text, /<h2>Colors<\/h2>/);
 });
 
 test('creating a deck with a commander name stores the fuzzy-matched art', async () => {
@@ -376,15 +374,15 @@ test('manager lists deck cards grouped by type with a Remove button per card', a
 
 test('deck detail groups by mana value with ?group=cmc and falls back to type otherwise', async () => {
   const deck = await aliceDeck(); // Counterspell, cmc 2
-  const cmc = await alice.request('GET', `/decks/${deck._id}?group=cmc`);
+  const cmc = await alice.request('GET', `/decks/${deck._id}?group=cmc&view=list`);
   assert.match(cmc.text, /<h3>2 <span>\(2\)<\/span><\/h3>/);
-  assert.match(cmc.text, /href="\?group=cmc&amp;dir=asc"[^>]*aria-current="true"/);
+  assert.match(cmc.text, /<option value="cmc" selected>/);
 
-  for (const qs of ['?group=bogus', '?group=cmc&group=type', '']) {
+  for (const qs of ['?view=list&group=bogus', '?view=list&group=cmc&group=type', '?view=list']) {
     const res = await alice.request('GET', `/decks/${deck._id}${qs}`);
     assert.equal(res.status, 200, qs);
     assert.match(res.text, /<h3>Instants <span>\(2\)<\/span><\/h3>/, qs);
-    assert.match(res.text, /href="\?group=type&amp;dir=asc"[^>]*aria-current="true"/, qs);
+    assert.match(res.text, /<option value="type" selected>/, qs);
   }
 });
 
@@ -393,7 +391,7 @@ test('a Commander deck with a commander and no cards shows a Commander group and
   await kim.request('POST', '/register', { username_input: 'Kim', password_input: 'hunter2hunter' });
   await kim.request('POST', '/decks', { name: 'KimsAtraxa', format: 'Commander', commander: 'atraxa' });
   const deck = await Deck.findOne({ name: 'KimsAtraxa' });
-  const res = await kim.request('GET', `/decks/${deck._id}`);
+  const res = await kim.request('GET', `/decks/${deck._id}?view=list`);
   assert.equal(res.status, 200);
   assert.match(res.text, /Cards \(1\)/);
   assert.match(res.text, /<h3>Commander <span>\(1\)<\/span><\/h3>/);
@@ -536,14 +534,14 @@ test('a commander that is also in the card list is counted and listed once', asy
   await sam.request('POST', `/decks/${deck._id}/cards`, { scryfall_id: 'atraxa-1' }); // added as a card...
   await sam.request('POST', `/decks/${deck._id}/commander`, { scryfall_id: 'atraxa-1' }); // ...and set as commander
 
-  const res = await sam.request('GET', `/decks/${deck._id}`);
+  const res = await sam.request('GET', `/decks/${deck._id}?view=list`);
   assert.match(res.text, /Cards \(1\)/);
   assert.equal(res.text.match(/cardlist__name"[^>]*>Atraxa/g).length, 1);
   assert.doesNotMatch(res.text, /<h3>Creatures/);
 
   // A note on that card stays readable and editable on the commander row.
   await sam.request('POST', `/decks/${deck._id}/cards/atraxa-1/note`, { note: 'Proliferate everything' });
-  const withNote = await sam.request('GET', `/decks/${deck._id}`);
+  const withNote = await sam.request('GET', `/decks/${deck._id}?view=list`);
   assert.match(withNote.text, new RegExp(`href="/decks/${deck._id}/cards/atraxa-1/note"`));
   assert.match(withNote.text, /class="cardlist__note-preview">Proliferate everything</);
 });
@@ -574,7 +572,7 @@ test('the owner can write a note on a card and sees it marked on the deck page',
   assert.equal(save.location, `/decks/${deck._id}`);
   assert.equal((await Deck.findOne({ name: 'TessNotes' })).cards[0].note, 'Hold up for board wipes');
 
-  const detail = await tess.request('GET', `/decks/${deck._id}`);
+  const detail = await tess.request('GET', `/decks/${deck._id}?view=list`);
   assert.match(detail.text, new RegExp(`href="${notePath}"`));
   assert.match(detail.text, /📝/);
   assert.match(detail.text, /class="cardlist__note-preview">Hold up for board wipes</); // shown on hover
@@ -815,7 +813,7 @@ test('importing Kodama and Kediss keeps both commanders and counts both', async 
   assert.equal(updated.partnerImageUrl, 'http://img/kediss.jpg');
   assert.deepEqual(updated.cards.map((c) => c.name), ['Counterspell']);
 
-  const detail = await user.request('GET', `/decks/${deck._id}`);
+  const detail = await user.request('GET', `/decks/${deck._id}?view=list`);
   assert.match(detail.text, /Cards \(3\)/);
   assert.match(detail.text, /<h3>Commanders <span>\(2\)<\/span><\/h3>/);
   assert.match(detail.text, /src="http:\/\/img\/kodama\.jpg" alt="Kodama of the East Tree"/);
@@ -907,7 +905,7 @@ test('a second commander also held as a card is counted and listed once', async 
   const user = await pairUser();
   const deck = await pairDeck(user, 'PairDouble', { commander: 'kodama', partner: 'kediss' });
   await user.request('POST', `/decks/${deck._id}/cards`, { scryfall_id: 'kediss-1' });
-  const res = await user.request('GET', `/decks/${deck._id}`);
+  const res = await user.request('GET', `/decks/${deck._id}?view=list`);
   assert.match(res.text, /Cards \(2\)/);
   assert.equal(res.text.match(/cardlist__name"[^>]*>Kediss/g).length, 1);
 });
@@ -997,7 +995,7 @@ test('the export script sits outside the section the deck helper replaces', asyn
   const user = await pairUser();
   const deck = await pairDeck(user, 'ExportScript');
   const { text } = await user.request('GET', `/decks/${deck._id}`);
-  const section = text.slice(text.indexOf('class="deck-cards-view"'), text.indexOf('deck-export.js'));
+  const section = text.slice(text.indexOf('class="db-cards'), text.indexOf('deck-export.js'));
   assert.ok(text.includes('src="/js/deck-export.js"'));
   assert.ok(section.includes('</section>'));
 });

@@ -1,0 +1,6 @@
+{{!-- The visible face of a card in a stack: its image, or a text stand-in. --}}
+{{#if imageUrl}}
+  <img src="{{imageUrl}}" alt="{{name}}" loading="lazy" />
+{{else}}
+  <span class="stack-card__text"><strong>{{name}}</strong><span>{{typeLine}}</span></span>
+{{/if}}

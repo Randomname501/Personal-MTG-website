@@ -115,13 +115,6 @@ test('profile links encode and nav escapes odd usernames', async () => {
   assert.equal((await anon.request('GET', '/users/%3Cb%3EOdd%20%26%20Co%3C%2Fb%3E')).status, 200);
 });
 
-test('Browse and the player leaderboard link usernames to profiles', async () => {
-  const browse = await tess.request('GET', '/decks');
-  assert.match(browse.text, /href="\/users\/Tess"/);
-  const lb = await anon.request('GET', '/leaderboard');
-  assert.match(lb.text, /href="\/users\/Tess"/);
-});
-
 test('the friend button walks through Add friend → Request sent → Accept → Friends', async () => {
   const vera = await registerClient('Vera');
   const wade = await registerClient('Wade');
@@ -199,22 +192,16 @@ test("the owner can change a deck's visibility; others cannot", async () => {
   assert.equal((await Deck.findById(deck._id)).visibility, 'friends');
 });
 
-test('friends-only and private decks are hidden from Browse, deck pages and tracking for non-friends', async () => {
+test('friends-only and private decks are hidden from deck pages for non-friends', async () => {
   const joss = await registerClient('Joss');
   const kira = await registerClient('Kira');
   await befriend(tess, 'Tess', kira, 'Kira');
-  const jossBrowse = await joss.request('GET', '/decks');
-  assert.match(jossBrowse.text, /PubDeckZ/);
-  assert.doesNotMatch(jossBrowse.text, /FriendDeckZ/);
-  assert.doesNotMatch(jossBrowse.text, /PrivDeckZ/);
+  const pub = await Deck.findOne({ name: 'PubDeckZ' });
   const fd = await Deck.findOne({ name: 'FriendDeckZ' });
   const pd = await Deck.findOne({ name: 'PrivDeckZ' });
+  assert.equal((await joss.request('GET', `/decks/${pub._id}`)).status, 200);
   assert.equal((await joss.request('GET', `/decks/${fd._id}`)).status, 404);
-  await joss.request('POST', `/decks/${fd._id}/track`);
-  assert.equal((await User.findOne({ username: 'Joss' })).trackedDecks.length, 0);
-  const kBrowse = await kira.request('GET', '/decks');
-  assert.match(kBrowse.text, /FriendDeckZ/);
-  assert.doesNotMatch(kBrowse.text, /PrivDeckZ/);
+  assert.equal((await joss.request('GET', `/decks/${pd._id}`)).status, 404);
   assert.equal((await kira.request('GET', `/decks/${fd._id}`)).status, 200);
   assert.equal((await kira.request('GET', `/decks/${pd._id}`)).status, 404);
 });
@@ -231,33 +218,12 @@ test("a one-sided friends entry (accept/unfriend race) unlocks no deck, comment 
   assert.doesNotMatch((await anon.request('GET', '/users/Lev')).text, /href="\/users\/Tess"/);
 });
 
-test('a tracked deck drops off the dashboard when access is lost and returns when regained', async () => {
-  const lena = await registerClient('Lena');
-  await befriend(tess, 'Tess', lena, 'Lena');
-  const fd = await Deck.findOne({ name: 'FriendDeckZ' });
-  await lena.request('POST', `/decks/${fd._id}/track`);
-  assert.match((await lena.request('GET', '/dashboard')).text, /FriendDeckZ/);
-  await tess.request('POST', '/users/Lena/unfriend');
-  assert.doesNotMatch((await lena.request('GET', '/dashboard')).text, /FriendDeckZ/);
-  assert.equal((await User.findOne({ username: 'Lena' })).trackedDecks.length, 1);
-  await befriend(tess, 'Tess', lena, 'Lena');
-  assert.match((await lena.request('GET', '/dashboard')).text, /FriendDeckZ/);
-});
-
-test("a hidden deck's name never appears in the profile or deck leaderboard HTML", async () => {
+test("a hidden deck's name never appears in the profile HTML", async () => {
   const milo = await registerClient('Milo');
-  const wl = (t) => t.match(/<dt>W<\/dt><dd>(\d+)<\/dd>[\s\S]*?<dt>L<\/dt><dd>(\d+)<\/dd>/)?.slice(1, 3).join('/');
-  const ownerLb = await tess.request('GET', '/deckLeaderboard');
-  assert.match(ownerLb.text, /PrivDeckZ/);
   for (const viewer of [anon, milo]) {
-    for (const path of ['/deckLeaderboard', '/users/Tess']) {
-      const res = await viewer.request('GET', path);
-      assert.doesNotMatch(res.text, /PrivDeckZ/);
-      assert.match(res.text, /Hidden deck/);
-    }
-    const lb = await viewer.request('GET', '/deckLeaderboard');
-    assert.match(lb.text, /href="\/users\/Tess"/);
-    assert.equal(wl(lb.text), wl(ownerLb.text));
+    const res = await viewer.request('GET', '/users/Tess');
+    assert.doesNotMatch(res.text, /PrivDeckZ/);
+    assert.match(res.text, /Hidden deck/);
   }
 });
 
@@ -266,7 +232,6 @@ test('a legacy deck with no visibility field stays public', async () => {
   const { insertedId } = await Deck.collection.insertOne({
     name: 'LegacyDeckZ', format: 'Modern', owner: tessUser._id, cards: [], colors: [], createdAt: new Date(),
   });
-  assert.match((await nico.request('GET', '/decks')).text, /LegacyDeckZ/);
   assert.equal((await nico.request('GET', `/decks/${insertedId}`)).status, 200);
 });
 
@@ -349,15 +314,3 @@ test("a deck page links its owner's profile", async () => {
   assert.match(own.text, /Manage Cards/);
 });
 
-test("a friend sees a friends-only deck's name on the deck leaderboard; a stranger sees the placeholder", async () => {
-  const sven = await registerClient('Sven');
-  const tara = await registerClient('Tara');
-  await befriend(tess, 'Tess', sven, 'Sven');
-  const fd = await Deck.findOne({ name: 'FriendDeckZ' });
-  await GameRecord.create({ user: tessUser._id, deck: fd._id, result: 'win', opponents: [{ name: 'Zed', deck: 'Goblins' }] });
-  const friendLb = await sven.request('GET', '/deckLeaderboard');
-  assert.match(friendLb.text, /FriendDeckZ/);
-  const strangerLb = await tara.request('GET', '/deckLeaderboard');
-  assert.doesNotMatch(strangerLb.text, /FriendDeckZ/);
-  assert.match(strangerLb.text, /Hidden deck/);
-});

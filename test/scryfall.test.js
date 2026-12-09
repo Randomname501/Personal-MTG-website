@@ -45,6 +45,7 @@ before(async () => {
       res.statusCode = 404; // Scryfall's no-match behavior
       return res.end(JSON.stringify({ object: 'error', details: 'no cards found' }));
     }
+    if (u.pathname === '/cards/named' && u.searchParams.get('fuzzy') === 'slow') return; // never answers
     if (u.pathname === '/cards/abc-123') return res.end(JSON.stringify(NORMAL_CARD));
     if (u.pathname === '/cards/dfc-1') return res.end(JSON.stringify(DFC_CARD));
     if (u.pathname === '/cards/collection' && req.method === 'POST') {
@@ -85,6 +86,7 @@ before(async () => {
 });
 
 after(async () => {
+  server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -151,4 +153,15 @@ test('getCardsByNames batches requests at 75 names each', async () => {
   const found = await getCardsByNames(names);
   assert.equal(collectionCalls, 2);
   assert.equal(found.size, 0);
+});
+
+test('getCardByName gives up on a Scryfall that never answers', async () => {
+  const started = Date.now();
+  process.env.SCRYFALL_TIMEOUT_MS = '50';
+  try {
+    await assert.rejects(getCardByName('slow'));
+  } finally {
+    delete process.env.SCRYFALL_TIMEOUT_MS;
+  }
+  assert.ok(Date.now() - started < 2000);
 });

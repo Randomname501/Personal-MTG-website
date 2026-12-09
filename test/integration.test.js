@@ -92,7 +92,7 @@ test('creating a deck redirects to dashboard and the deck appears', async () => 
   assert.match(dash.text, /game-record-form/);
 });
 
-test('logging a game updates the player leaderboard', async () => {
+test('logging a game shows it in match history', async () => {
   const deck = await Deck.findOne({ name: 'Gruul Stompy' });
   const log = await request('POST', '/game-records', {
     deck_id: deck._id.toString(),
@@ -101,12 +101,11 @@ test('logging a game updates the player leaderboard', async () => {
     result: 'win',
   });
   assert.equal(log.status, 302);
+  assert.match(log.location, /^\/game-records\/[0-9a-f]{24}$/);
 
-  const board = await request('GET', '/leaderboard');
-  assert.equal(board.status, 200);
-  assert.match(board.text, /Tester/);
-  // The card should show 1 win.
-  assert.match(board.text, /<dt>W<\/dt><dd>1<\/dd>/);
+  const history = await request('GET', '/game-records');
+  assert.equal(history.status, 200);
+  assert.match(history.text, /Ana/);
 });
 
 test('wrong password re-renders login with an error', async () => {

@@ -1,9 +1,11 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Deck, GameRecord, Playgroup, GAME_RESULTS, MAX_OPPONENTS, opponentList } from '../models/index.js';
+import { Deck, GameRecord, Playgroup, GAME_RESULTS, MAX_OPPONENTS, CARD_RATINGS, opponentList } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { listMemberGroups } from '../lib/playgroups.js';
 import { gamesToCsv } from '../lib/gameCsv.js';
+import { parseCardNotes } from '../lib/cardPerformance.js';
+import { groupCards } from '../lib/cardInsights.js';
 
 const router = express.Router();
 
@@ -17,14 +19,14 @@ const submittedOpponents = (body) => {
   return [];
 };
 
-// Trim every opponent and reject the set unless there are 1..MAX_OPPONENTS of
-// them, each with both a name and a deck. Returns null when invalid.
+// Opponents are optional. Trim every row and drop fully blank ones; reject the
+// set if more than MAX_OPPONENTS remain or any kept row is missing its name or
+// deck. Returns null when invalid.
 const resolveOpponents = (body) => {
-  const opponents = submittedOpponents(body).map((o) => ({
-    name: (o?.name || '').trim(),
-    deck: (o?.deck || '').trim(),
-  }));
-  if (opponents.length < 1 || opponents.length > MAX_OPPONENTS) return null;
+  const opponents = submittedOpponents(body)
+    .map((o) => ({ name: (o?.name || '').trim(), deck: (o?.deck || '').trim() }))
+    .filter((o) => o.name || o.deck);
+  if (opponents.length > MAX_OPPONENTS) return null;
   if (opponents.some((o) => !o.name || !o.deck)) return null;
   return opponents;
 };
@@ -136,17 +138,67 @@ router.post('/game-records', requireAuth, async (req, res, next) => {
     const input =
       (await resolveGameInput({ ...fields, playgroupId: req.body.playgroup_id }, req.currentUser._id)) ??
       (req.body.playgroup_id ? await resolveGameInput(fields, req.currentUser._id) : null);
-    // Silently ignore invalid quick-log input, matching prior behavior.
-    if (!input) return res.redirect('/dashboard');
+    // The dashboard shows a short error for this flag; nothing is saved.
+    if (!input) return res.redirect('/dashboard?logError=1');
 
-    await GameRecord.create({
+    const record = await GameRecord.create({
       user: req.currentUser._id,
       deck: input.deck._id,
       opponents: input.opponents,
       result: input.result,
       playgroup: input.playgroup ?? undefined,
     });
-    res.redirect('/dashboard');
+    // Straight to the game page, so cards can be rated while the game is fresh.
+    res.redirect(`/game-records/${record._id}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The game page: header plus the deck's full card list, each card with an
+// optional rating and note. Cards rated on this game but since cut from the
+// deck are listed after, so their verdicts are never silently lost.
+router.get('/game-records/:id', requireAuth, async (req, res, next) => {
+  try {
+    const record = await findOwnedRecord(req.params.id, req.currentUser._id);
+    if (!record) return res.status(404).render('404', { title: 'Not Found' });
+    const deck = await Deck.findOne({ _id: record.deck, owner: req.currentUser._id }).lean();
+
+    const notes = new Map((record.cardNotes || []).map((n) => [n.scryfallId, n]));
+    const withNote = (c) => ({ ...c, rating: notes.get(c.scryfallId)?.rating || '', note: notes.get(c.scryfallId)?.note || '' });
+    const deckCards = deck?.cards || [];
+    const groups = groupCards(deckCards.map(withNote));
+    const inDeck = new Set(deckCards.map((c) => c.scryfallId));
+    const cut = [...notes.values()].filter((n) => !inDeck.has(n.scryfallId)).map((n) => withNote({ scryfallId: n.scryfallId, name: n.name }));
+    if (cut.length) groups.push({ label: 'No longer in deck', count: cut.length, cards: cut });
+
+    res.render('gameDetail', {
+      title: deck ? `Game — ${deck.name}` : 'Game',
+      game: {
+        _id: record._id.toString(),
+        createdAt: record.createdAt,
+        result: record.result,
+        opponents: opponentList(record),
+      },
+      deck,
+      groups,
+      ratings: ['', ...CARD_RATINGS],
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Save the game page: replaces this game's card notes with the submitted set.
+router.post('/game-records/:id/cards', requireAuth, async (req, res, next) => {
+  try {
+    const record = await findOwnedRecord(req.params.id, req.currentUser._id);
+    if (!record) return res.status(404).render('404', { title: 'Not Found' });
+    const deck = await Deck.findOne({ _id: record.deck, owner: req.currentUser._id }).lean();
+
+    record.cardNotes = parseCardNotes(req.body, deck?.cards ?? [], record.cardNotes);
+    await record.save();
+    res.redirect(`/game-records/${record._id}`);
   } catch (err) {
     next(err);
   }
@@ -205,7 +257,7 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
       return res.status(400).render('gameRecordForm', {
         title: 'Edit Game',
         hasError: true,
-        recordError: `Please pick one of your decks and playgroups, choose a result, and give every opponent (up to ${MAX_OPPONENTS}) both a name and a deck.`,
+        recordError: `Please pick one of your decks and playgroups, choose a result, and give each opponent you list (up to ${MAX_OPPONENTS}) both a name and a deck.`,
         decks,
         playgroups,
         results: GAME_RESULTS,
@@ -220,6 +272,8 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
       });
     }
 
+    // Ratings belong to the old deck's cards; a different deck starts clean.
+    if (!input.deck._id.equals(record.deck)) record.cardNotes = [];
     record.deck = input.deck._id;
     record.opponents = input.opponents;
     // Saving migrates a legacy record forward; drop the superseded field.
@@ -227,7 +281,7 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
     record.result = input.result;
     record.playgroup = input.playgroup ?? undefined;
     await record.save();
-    res.redirect('/game-records');
+    res.redirect(`/game-records/${record._id}`);
   } catch (err) {
     next(err);
   }

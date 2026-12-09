@@ -80,22 +80,21 @@ test('descending keeps the commanders first', () => {
   assert.equal(labels(groups)[1], 'Lands');
 });
 
-test('the deck page sorts by the chosen field and order, and keeps both in its links', async () => {
+test('the deck page sorts by the chosen field and order, and shows both in its toolbar', async () => {
   const deck = await Deck.findOne({ name: 'Alpha' });
-  const { text } = await request('GET', `/decks/${deck._id}?group=name&dir=desc`);
+  const { text } = await request('GET', `/decks/${deck._id}?group=name&dir=desc&view=list`);
   assert.deepEqual(orderIn(text, ['Forest', 'Opt', 'Sol Ring']), ['Sol Ring', 'Opt', 'Forest']);
-  assert.match(text, /href="\?group=name&amp;dir=desc"[^>]*aria-current="true"/);
-  assert.ok(text.includes('href="?group=color&amp;dir=desc"'));
-  assert.ok(text.includes('href="?group=name&amp;dir=asc"'));
+  assert.match(text, /<option value="name" selected>/);
+  assert.match(text, /<option value="desc" selected>/);
 });
 
 test('an unknown order falls back to ascending', async () => {
   const deck = await Deck.findOne({ name: 'Alpha' });
-  const { text } = await request('GET', `/decks/${deck._id}?group=name&dir=sideways`);
+  const { text } = await request('GET', `/decks/${deck._id}?group=name&dir=sideways&view=list`);
   assert.deepEqual(orderIn(text, ['Forest', 'Opt', 'Sol Ring']), ['Forest', 'Opt', 'Sol Ring']);
 });
 
-for (const path of ['/decks', '/dashboard']) {
+for (const path of ['/dashboard']) {
   test(`${path} sorts decks by name either way, ignoring case`, async () => {
     const up = await request('GET', `${path}?sort=name-asc`);
     assert.deepEqual(orderIn(up.text, ['>Alpha<', '>beta<', '>Gamma<']), ['>Alpha<', '>beta<', '>Gamma<']);
@@ -115,12 +114,7 @@ for (const path of ['/decks', '/dashboard']) {
 
 test('names differing only by case stay in the order they were created', async () => {
   for (const name of ['Delta', 'delta']) await request('POST', '/decks', { name, format: 'Modern' });
-  const { text } = await request('GET', '/decks?sort=name-asc');
+  const { text } = await request('GET', '/dashboard?sort=name-asc');
   assert.deepEqual(orderIn(text, ['>Delta<', '>delta<']), ['>Delta<', '>delta<']);
 });
 
-test('browse keeps the format filter alongside the sort', async () => {
-  const { text } = await request('GET', '/decks?format=Commander&sort=name-asc');
-  assert.ok(!text.includes('>Alpha<'));
-  assert.match(text, /value="Commander" selected/);
-});

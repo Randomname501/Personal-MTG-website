@@ -1,6 +1,6 @@
-<main>
+<main class="deck-builder">
   <p><a href="/dashboard">&larr; Back to dashboard</a></p>
-  <header class="deck-hero">
+  <div class="deck-hero">
     {{#if deck.commanderImageUrl}}
       <div class="deck-hero__commanders">
         <img class="deck-hero__commander" src="{{deck.commanderImageUrl}}" alt="{{deck.commander}}" />
@@ -14,8 +14,8 @@
         {{deck.format}}{{#if deck.commander}} &middot; {{deck.commander}}{{#if deck.partner}} &amp; {{deck.partner}}{{/if}}{{/if}}{{#if deck.archetype}} &middot; {{deck.archetype}}{{/if}}{{#if deck.colors.length}} &middot; {{#each deck.colors}}{{this}} {{/each}}{{/if}}
       </p>
       {{#if deck.description}}<p class="deck-hero__desc">{{deck.description}}</p>{{/if}}
-      <div class="deck-hero__actions">
-        {{#if isOwner}}
+      {{#if isOwner}}
+        <div class="deck-hero__actions">
           <a href="/decks/{{deck._id}}/cards" class="button">Manage Cards</a>
           <a href="/decks/{{deck._id}}/tags" class="button">Tags</a>
           <form action="/decks/{{deck._id}}/visibility" method="POST" style="display:inline">
@@ -26,22 +26,10 @@
             </select>
             <button type="submit" class="button">Set visibility</button>
           </form>
-        {{else}}
-          {{#if isTracked}}
-            <form action="/decks/{{deck._id}}/untrack" method="POST" style="display:inline">
-              <input type="hidden" name="back" value="/decks/{{deck._id}}" />
-              <button type="submit" class="button cancel-button">Untrack</button>
-            </form>
-          {{else}}
-            <form action="/decks/{{deck._id}}/track" method="POST" style="display:inline">
-              <input type="hidden" name="back" value="/decks/{{deck._id}}" />
-              <button type="submit" class="button">Track</button>
-            </form>
-          {{/if}}
-        {{/if}}
-      </div>
+        </div>
+      {{/if}}
     </div>
-  </header>
+  </div>
 
   {{#if assistantEnabled}}
     <section id="deck-assistant" class="deck-assistant" data-deck-id="{{deck._id}}">
@@ -59,140 +47,213 @@
     <script src="/js/deck-assistant.js" defer></script>
   {{/if}}
 
-  <section class="deck-cards-view">
-    <div class="deck-cards-view__head">
-      <h2>Cards ({{cardCount}})</h2>
-      <p class="group-toggle">Sort by:
-        <a href="?group=type&amp;dir={{sortDir}}"{{#if (eq groupMode "type")}} aria-current="true"{{/if}}>Type</a> &middot;
-        <a href="?group=cmc&amp;dir={{sortDir}}"{{#if (eq groupMode "cmc")}} aria-current="true"{{/if}}>Mana value</a> &middot;
-        <a href="?group=color&amp;dir={{sortDir}}"{{#if (eq groupMode "color")}} aria-current="true"{{/if}}>Color</a> &middot;
-        <a href="?group=name&amp;dir={{sortDir}}"{{#if (eq groupMode "name")}} aria-current="true"{{/if}}>Name</a>
-      </p>
-      <p class="group-toggle">Order:
-        <a href="?group={{groupMode}}&amp;dir=asc"{{#if (eq sortDir "asc")}} aria-current="true"{{/if}}>Ascending</a> &middot;
-        <a href="?group={{groupMode}}&amp;dir=desc"{{#if (eq sortDir "desc")}} aria-current="true"{{/if}}>Descending</a>
-      </p>
+  {{!-- Plain GET form: the selects submit on change, and the filter's button
+        submits for keyboard users and without JavaScript. --}}
+  <form class="db-toolbar db-panel" method="GET" action="/decks/{{deck._id}}">
+    {{#if isOwner}}
+      <div class="db-field">
+        <span class="db-field__label">Add card</span>
+        <a href="/decks/{{deck._id}}/cards" class="db-btn db-btn--accent"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Card search</a>
+      </div>
+    {{/if}}
+    <label class="db-field">
+      <span class="db-field__label">View as</span>
+      <select name="view" onchange="this.form.submit()">
+        <option value="grid" {{#if (eq options.view 'grid')}}selected{{/if}}>Grid</option>
+        <option value="list" {{#if (eq options.view 'list')}}selected{{/if}}>List</option>
+      </select>
+    </label>
+    <label class="db-field">
+      <span class="db-field__label">Group by</span>
+      <select name="group" onchange="this.form.submit()">
+        <option value="type" {{#if (eq options.group 'type')}}selected{{/if}}>Card type</option>
+        <option value="cmc" {{#if (eq options.group 'cmc')}}selected{{/if}}>Mana value</option>
+        <option value="color" {{#if (eq options.group 'color')}}selected{{/if}}>Color</option>
+        <option value="name" {{#if (eq options.group 'name')}}selected{{/if}}>Name</option>
+      </select>
+    </label>
+    <label class="db-field">
+      <span class="db-field__label">Order</span>
+      <select name="dir" onchange="this.form.submit()">
+        <option value="asc" {{#if (eq options.dir 'asc')}}selected{{/if}}>Ascending</option>
+        <option value="desc" {{#if (eq options.dir 'desc')}}selected{{/if}}>Descending</option>
+      </select>
+    </label>
+    <div class="db-field db-field--filter">
+      <label class="db-field__label" for="deck-filter">Local filter</label>
+      <div class="db-filter">
+        <input type="search" id="deck-filter" name="q" value="{{options.q}}" placeholder="Filter by card name" />
+        <button type="submit" class="db-btn" aria-label="Apply"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+      </div>
     </div>
-    {{#if cardGroups.length}}
-      {{> decklist groups=cardGroups deckId=deck._id linkNotes=isOwner showProxies=isOwner}}
-    {{/if}}
-    {{#unless deck.cards.length}}
-      <p>No cards in this deck yet.{{#if isOwner}} <a href="/decks/{{deck._id}}/cards">Add some</a>.{{/if}}</p>
-    {{/unless}}
-    {{#if exportText}}
-      <details class="deck-import">
-        <summary>Export decklist</summary>
-        <textarea id="deck-export-text" rows="10" class="form-input" aria-label="Decklist as text" readonly>{{exportText}}</textarea>
-        <button type="button" id="deck-export-copy" class="button">Copy</button>
-        <a href="/decks/{{deck._id}}/export" class="button">Download</a>
-      </details>
-    {{/if}}
-  </section>
-  <script src="/js/deck-export.js" defer></script>
+  </form>
 
-  {{#if consideringGroups.length}}
-    <section class="deck-cards-view">
-      <h2>Considering</h2>
-      {{> decklist groups=consideringGroups deckId=deck._id}}
-    </section>
-  {{/if}}
-
-  <section class="deck-stats">
-    <h2>Record</h2>
-    {{#if stats.total}}
-      <p class="big-winrate">{{stats.winRate}}% win rate <span>({{stats.wins}}&ndash;{{stats.losses}}&ndash;{{stats.draws}})</span></p>
-      <div class="bar-row">
-        <span class="bar-label">Wins</span>
-        <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{percent stats.wins stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.wins}}</span>
-      </div>
-      <div class="bar-row">
-        <span class="bar-label">Losses</span>
-        <span class="bar"><span class="bar__fill bar__fill--loss" style="width: {{percent stats.losses stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.losses}}</span>
-      </div>
-      <div class="bar-row">
-        <span class="bar-label">Draws</span>
-        <span class="bar"><span class="bar__fill bar__fill--draw" style="width: {{percent stats.draws stats.total}}%"></span></span>
-        <span class="bar-val">{{stats.draws}}</span>
-      </div>
-    {{else}}
-      <p>No games logged for this deck yet.</p>
-    {{/if}}
-  </section>
-
-  {{#if stats.matchups.length}}
-    <section class="deck-stats">
-      <h2>Matchups</h2>
-      <p class="matchup-note">One row per opponent deck faced &mdash; a multiplayer game counts once per opponent, so these totals can add up to more than your games played.</p>
-      <table class="matchup-table">
-        <thead>
-          <tr><th>Opponent</th><th>W&ndash;L&ndash;D</th><th>Win rate</th></tr>
-        </thead>
-        <tbody>
-          {{#each stats.matchups}}
-            <tr>
-              <td>{{this.opponent}}</td>
-              <td>{{this.wins}}&ndash;{{this.losses}}&ndash;{{this.draws}}</td>
-              <td>
-                <span class="bar bar--inline"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
-                {{this.winRate}}%
-              </td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </section>
-  {{/if}}
-
-  {{#if stats.trend.length}}
-    <section class="deck-stats">
-      <h2>Weekly win rate</h2>
-      {{#each stats.trend}}
-        <div class="bar-row">
-          <span class="bar-label">{{this.week}}</span>
-          <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
-          <span class="bar-val">{{this.winRate}}% ({{this.games}})</span>
-        </div>
-      {{/each}}
-    </section>
-  {{/if}}
-
-  {{#if deck.cards.length}}
-    <section class="deck-breakdown">
-      <h2>Card breakdown</h2>
-      <div class="breakdown-groups">
-        <div class="breakdown-group">
-          <h3>Mana curve</h3>
-          {{#each insights.manaCurve}}
-            <div class="bar-row">
-              <span class="bar-label">{{this.bucket}}</span>
-              <span class="bar"><span class="bar__fill bar__fill--count" style="width: {{this.pct}}%"></span></span>
-              <span class="bar-val">{{this.count}}</span>
+  <div class="db-body">
+    <div class="db-main">
+      <section class="db-cards db-panel">
+        <h2 class="db-cards__title">Cards ({{cardCount}})</h2>
+        {{#if isOwner}}<p class="db-hint">Click a card to see how it has done in your games.</p>{{/if}}
+        {{#if cardGroups.length}}
+          {{#if (eq options.view 'list')}}
+            {{> decklist groups=cardGroups deckId=deck._id linkNotes=isOwner showProxies=isOwner}}
+          {{else}}
+            <div class="stack-groups">
+              {{#each cardGroups}}
+                <section class="stack-group">
+                  <div class="stack-group__head">
+                    <h3 class="stack-group__title">{{this.label}}</h3>
+                    <span class="stack-group__qty">Qty: {{this.count}}</span>
+                  </div>
+                  <ul class="stack">
+                    {{#each this.cards}}
+                      <li class="stack-card">
+                        {{#if (and ../../isOwner this.scryfallId)}}
+                          <button type="button" class="stack-card__face" popovertarget="card-pop-{{this.scryfallId}}" aria-label="{{this.name}}">
+                            {{> stackCardFace}}
+                          </button>
+                        {{else}}
+                          <div class="stack-card__face">{{> stackCardFace}}</div>
+                        {{/if}}
+                        <span class="stack-card__qty">{{this.quantity}}</span>
+                        {{#if (and ../../isOwner this.proxies)}}<abbr class="cardlist__proxy stack-card__proxy" title="Proxies: {{this.proxies}}">{{this.proxies}}P</abbr>{{/if}}
+                        {{#if this.notes.length}}
+                          <span class="stack-card__tally" aria-label="{{this.good}} good, {{this.bad}} bad, {{this.replace}} replace">
+                            {{#if this.good}}<span class="card-rating--good"><i class="fa-solid fa-thumbs-up" aria-hidden="true"></i> {{this.good}}</span>{{/if}}
+                            {{#if this.bad}}<span class="card-rating--bad"><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i> {{this.bad}}</span>{{/if}}
+                            {{#if this.replace}}<span class="card-rating--replace"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{this.replace}}</span>{{/if}}
+                          </span>
+                        {{/if}}
+                        {{#if (and ../../isOwner this.scryfallId)}}
+                          {{!-- Owner only: this card's ratings and notes from every game, plus its deck note and proxies. --}}
+                          <div popover id="card-pop-{{this.scryfallId}}" class="card-pop">
+                            <div class="card-pop__head">
+                              <h3>{{this.name}}</h3>
+                              <button type="button" class="card-pop__close" popovertarget="card-pop-{{this.scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
+                            </div>
+                            {{#if this.note}}<p class="card-pop__deck-note">📝 {{this.note}}</p>{{/if}}
+                            {{#if this.proxies}}<p class="card-pop__tally">{{this.proxies}} of {{this.quantity}} proxied</p>{{/if}}
+                            <p class="card-pop__tally">{{this.good}} good &middot; {{this.bad}} bad &middot; {{this.replace}} replace</p>
+                            {{#if this.notes.length}}
+                              <ul class="card-pop__notes">
+                                {{#each this.notes}}
+                                  <li>
+                                    <a href="/game-records/{{this.gameId}}">{{formatDate this.date}}</a>
+                                    <span class="result-{{this.result}}">{{this.result}}</span>
+                                    {{#if this.rating}}<strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}</strong>{{/if}}
+                                    {{#if this.note}}<span>{{this.note}}</span>{{/if}}
+                                  </li>
+                                {{/each}}
+                              </ul>
+                            {{else}}
+                              <p class="card-pop__empty">Not rated in any game yet. Open a game from Match History to rate it.</p>
+                            {{/if}}
+                            <p><a href="/decks/{{../../deck._id}}/cards/{{this.scryfallId}}/note" class="db-btn">Deck note &amp; proxies</a></p>
+                          </div>
+                        {{/if}}
+                      </li>
+                    {{/each}}
+                  </ul>
+                </section>
+              {{/each}}
             </div>
-          {{/each}}
-        </div>
-        <div class="breakdown-group">
-          <h3>Colors</h3>
+          {{/if}}
+        {{else}}
+          {{#if options.q}}
+            <p>No cards match &ldquo;{{options.q}}&rdquo;. <a href="/decks/{{deck._id}}">Clear filter</a>.</p>
+          {{/if}}
+        {{/if}}
+        {{#unless deck.cards.length}}
+          <p>No cards in this deck yet.{{#if isOwner}} <a href="/decks/{{deck._id}}/cards">Add some</a>.{{/if}}</p>
+        {{/unless}}
+        {{#if exportText}}
+          <details class="deck-import">
+            <summary>Export decklist</summary>
+            <textarea id="deck-export-text" rows="10" class="form-input" aria-label="Decklist as text" readonly>{{exportText}}</textarea>
+            <button type="button" id="deck-export-copy" class="button">Copy</button>
+            <a href="/decks/{{deck._id}}/export" class="button">Download</a>
+          </details>
+        {{/if}}
+      </section>
+      <script src="/js/deck-export.js" defer></script>
+
+      {{#if consideringGroups.length}}
+        <section class="db-cards db-panel">
+          <h2 class="db-cards__title">Considering</h2>
+          {{> decklist groups=consideringGroups deckId=deck._id}}
+        </section>
+      {{/if}}
+    </div>
+
+    <aside class="db-side db-panel">
+      <section class="db-side__section">
+        <h2>Deck info</h2>
+        <dl class="db-facts">
+          <dt>Deck size</dt><dd>{{cardCount}}</dd>
+          <dt>Games</dt><dd>{{stats.total}}</dd>
+          <dt>W&ndash;L&ndash;D</dt><dd>{{stats.wins}}&ndash;{{stats.losses}}&ndash;{{stats.draws}}</dd>
+        </dl>
+        {{#if stats.total}}
+          <p class="big-winrate">{{stats.winRate}}% win rate</p>
+        {{else}}
+          <p class="db-hint">No games logged for this deck yet.</p>
+        {{/if}}
+      </section>
+
+      {{#if insights.colors.length}}
+        <section class="db-side__section">
+          <h2>Colors</h2>
           {{#each insights.colors}}
             <div class="bar-row">
-              <span class="bar-label">{{this.color}}</span>
+              <span class="bar-label"><span class="mana-dot mana-dot--{{this.color}}" aria-hidden="true"></span>{{this.color}}</span>
               <span class="bar"><span class="bar__fill bar__fill--mana-{{this.color}}" style="width: {{this.pct}}%"></span></span>
               <span class="bar-val">{{this.count}}</span>
             </div>
           {{/each}}
-        </div>
-        <div class="breakdown-group">
-          <h3>Types</h3>
-          {{#each insights.types}}
+        </section>
+      {{/if}}
+
+      {{#if insights.nonlandTotal}}
+        <section class="db-side__section">
+          <h2>Mana curve</h2>
+          <div class="curve" role="img" aria-label="Mana curve of nonland cards">
+            {{#each insights.manaCurve}}
+              <div class="curve__col">
+                <span class="curve__count">{{#if this.count}}{{this.count}}{{/if}}</span>
+                <span class="curve__bar" style="height: {{this.pct}}%"></span>
+                <span class="curve__label">{{this.bucket}}</span>
+              </div>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+
+      {{#if stats.matchups.length}}
+        <section class="db-side__section">
+          <h2>Matchups</h2>
+          <table class="matchup-table">
+            <thead><tr><th>Opponent</th><th>W&ndash;L&ndash;D</th><th>Win</th></tr></thead>
+            <tbody>
+              {{#each stats.matchups}}
+                <tr><td>{{this.opponent}}</td><td>{{this.wins}}&ndash;{{this.losses}}&ndash;{{this.draws}}</td><td>{{this.winRate}}%</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+          <p class="db-hint">A multiplayer game counts once per opponent, so these can add up to more than your games.</p>
+        </section>
+      {{/if}}
+
+      {{#if stats.trend.length}}
+        <section class="db-side__section">
+          <h2>Weekly win rate</h2>
+          {{#each stats.trend}}
             <div class="bar-row">
-              <span class="bar-label">{{this.type}}</span>
-              <span class="bar"><span class="bar__fill bar__fill--count" style="width: {{this.pct}}%"></span></span>
-              <span class="bar-val">{{this.count}}</span>
+              <span class="bar-label">{{this.week}}</span>
+              <span class="bar"><span class="bar__fill bar__fill--win" style="width: {{this.winRate}}%"></span></span>
+              <span class="bar-val">{{this.winRate}}% ({{this.games}})</span>
             </div>
           {{/each}}
-        </div>
-      </div>
-    </section>
-  {{/if}}
+        </section>
+      {{/if}}
+    </aside>
+  </div>
 </main>

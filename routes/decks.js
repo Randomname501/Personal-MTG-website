@@ -1,17 +1,17 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Deck, DECK_FORMATS, DECK_VISIBILITY, MTG_COLORS, User } from '../models/index.js';
+import { Deck, GameRecord, DECK_FORMATS, DECK_VISIBILITY, MTG_COLORS } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getDeckStats } from '../lib/stats.js';
-import { GROUP_MODES, getCardInsights, groupCards, withoutCommander } from '../lib/cardInsights.js';
-import { DECK_COLLATION, DECK_SORTS, deckSort } from '../lib/deckSort.js';
+import { getCardInsights, groupCards, withoutCommander } from '../lib/cardInsights.js';
+import { getCardPerformance } from '../lib/cardPerformance.js';
+import { readViewOptions, filterByName } from '../lib/deckView.js';
 import { searchCards, getCardById, getCardByName, getCardsByNames } from '../lib/scryfall.js';
 import { formatDecklist, parseDecklist } from '../lib/decklist.js';
 import { pairRefusal } from '../lib/commanderPair.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { runDeckAgent } from '../lib/deckAgent.js';
-import { safeBack } from '../lib/safeBack.js';
-import { canSeeDeck, visibleDeckFilter } from '../lib/visibility.js';
+import { canSeeDeck } from '../lib/visibility.js';
 
 const router = express.Router();
 
@@ -35,45 +35,6 @@ const renderDeckForm = (res, { colors = [], ...extra } = {}) =>
   });
 
 router.get('/decks/new', requireAuth, (req, res) => renderDeckForm(res));
-
-router.get('/decks', requireAuth, async (req, res, next) => {
-  try {
-    const filter = {};
-    if (DECK_FORMATS.includes(req.query.format)) filter.format = req.query.format;
-
-    const order = deckSort(req.query.sort);
-    const decks = await Deck.find({ $and: [filter, visibleDeckFilter(req.currentUser)] })
-      .sort(order.sort)
-      .collation(DECK_COLLATION)
-      .populate('owner', 'username')
-      .lean();
-
-    const trackedIds = new Set((req.currentUser.trackedDecks || []).map((id) => id.toString()));
-    const userId = req.currentUser._id.toString();
-    const rows = decks.map((d) => ({
-      _id: d._id,
-      name: d.name,
-      format: d.format,
-      colors: d.colors,
-      owner: d.owner?.username ?? '—',
-      ownerName: d.owner?.username ?? null,
-      isOwner: d.owner?._id?.toString() === userId,
-      isTracked: trackedIds.has(d._id.toString()),
-    }));
-
-    res.render('deckBrowse', {
-      title: 'Browse Decks',
-      decks: rows,
-      formats: DECK_FORMATS,
-      filter: { format: filter.format ?? '' },
-      hasFilter: Boolean(filter.format),
-      deckSorts: DECK_SORTS,
-      sort: order.value,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
 
 router.post('/decks', requireAuth, async (req, res, next) => {
   const { name, format, commander, partner, archetype, description } = req.body;
@@ -157,25 +118,28 @@ router.get('/decks/:id', requireAuth, async (req, res, next) => {
     if (!deck || !canSeeDeck(deck, req.currentUser)) {
       return res.status(404).render('404', { title: 'Not Found' });
     }
-    const stats = await getDeckStats(deck._id);
     const isOwner = req.currentUser._id.toString() === deck.owner._id.toString();
-    const isTracked = (req.currentUser.trackedDecks || []).some((t) => t.toString() === deck._id.toString());
+    const options = readViewOptions(req.query);
+    // Per-game ratings are the owner's own notes: only they ever see them.
+    const [stats, games] = await Promise.all([
+      getDeckStats(deck._id),
+      isOwner ? GameRecord.find({ deck: deck._id, user: req.currentUser._id }).select('createdAt result cardNotes').lean() : [],
+    ]);
     const { commanders, cards } = commandersAndCards(deck);
     const cardCount = cards.reduce((sum, c) => sum + c.quantity, 0) + commanders.length;
     const insights = getCardInsights(cards);
-    const groupMode = GROUP_MODES.includes(req.query.group) ? req.query.group : 'type';
-    const sortDir = req.query.dir === 'desc' ? 'desc' : 'asc';
+    const withRatings = (list) => (isOwner ? getCardPerformance(list, games) : list);
     // A commander also stored as a card keeps that card's id and note on its row.
     const asCard = ({ name }) => (deck.cards || []).find((c) => c.name.toLowerCase() === name.toLowerCase());
-    const cardGroups = groupCards(cards, {
-      mode: groupMode,
-      descending: sortDir === 'desc',
-      commanders: commanders.map((c) => ({ ...asCard(c), ...c })),
+    const cardGroups = groupCards(withRatings(filterByName(cards, options.q)), {
+      mode: options.group,
+      descending: options.dir === 'desc',
+      commanders: withRatings(filterByName(commanders.map((c) => ({ ...asCard(c), ...c })), options.q)),
     });
     const consideringGroups = isOwner ? groupCards(deck.considering) : [];
     const assistantEnabled = isOwner && Boolean(process.env.ANTHROPIC_API_KEY);
     const exportText = decklistText({ commanders, cards });
-    res.render('deckDetail', { title: deck.name, deck, visibilities: DECK_VISIBILITY, stats, isOwner, isTracked, cardCount, insights, cardGroups, consideringGroups, groupMode, sortDir, assistantEnabled, exportText });
+    res.render('deckDetail', { title: deck.name, deck, visibilities: DECK_VISIBILITY, stats, isOwner, cardCount, insights, options, cardGroups, consideringGroups, assistantEnabled, exportText });
   } catch (err) {
     next(err);
   }
@@ -552,40 +516,6 @@ router.post('/decks/:id/partner/remove', requireAuth, async (req, res, next) => 
     deck.partnerImageUrl = '';
     await deck.save();
     res.redirect(`/decks/${deck._id}/cards`);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/decks/:id/track', requireAuth, async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/decks');
-    const back = safeBack(req.body.back, `/decks/${req.params.id}`);
-
-    const deck = await Deck.findById(req.params.id).select('owner visibility').lean();
-    // Can't track a missing, hidden or own deck.
-    if (deck && canSeeDeck(deck, req.currentUser) && deck.owner.toString() !== req.currentUser._id.toString()) {
-      await User.updateOne(
-        { _id: req.currentUser._id },
-        { $addToSet: { trackedDecks: deck._id } }
-      );
-    }
-    res.redirect(back);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/decks/:id/untrack', requireAuth, async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/decks');
-    const back = safeBack(req.body.back, `/decks/${req.params.id}`);
-
-    await User.updateOne(
-      { _id: req.currentUser._id },
-      { $pull: { trackedDecks: req.params.id } }
-    );
-    res.redirect(back);
   } catch (err) {
     next(err);
   }

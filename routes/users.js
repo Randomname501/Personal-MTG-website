@@ -4,9 +4,12 @@ import { User, Deck, GameRecord, Comment, COMMENT_MAX, opponentList } from '../m
 import { getUserSummary } from '../lib/stats.js';
 import { requireAuth } from '../middleware/auth.js';
 import { profilePath } from '../lib/viewHelpers.js';
-import { safeBack } from '../lib/safeBack.js';
 import * as friendsLib from '../lib/friends.js';
 import { canSeeDeck, visibleDeckFilter } from '../lib/visibility.js';
+
+// Only allow local relative redirects (a path starting with a single '/'),
+// never an absolute/scheme URL — prevents open redirects.
+const safeBack = (value, fallback) => (typeof value === 'string' && /^\/(?!\/)/.test(value) ? value : fallback);
 
 const router = express.Router();
 

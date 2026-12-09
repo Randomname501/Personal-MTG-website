@@ -105,8 +105,9 @@ The app is structured as a full-stack Express application with server-rendered H
 │   ├── decks.js
 │   ├── gameRecords.js
 │   ├── index.js
-│   ├── leaderboards.js
-│   └── pages.js
+│   ├── playgroups.js
+│   ├── tags.js
+│   └── users.js
 ├── test/
 │   ├── ...
 ├── views/
