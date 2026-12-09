@@ -421,6 +421,19 @@ test('saving ratings stores only filled rows and redirects back', async () => {
   assert.deepEqual(saved.cardNotes, [{ scryfallId: 'card-a', name: 'Sol Ring', rating: 'good' }]);
 });
 
+test('game page cards open a rating pop-up, and a rated card shows its rating', async () => {
+  const deck = await ratedDeck('PopupDeck');
+  const rec = await logGame(alice, deck._id, solo('PopupOpp'), 'win');
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'good', 'cards[card-a][note]': 'turn one' });
+
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.match(res.text, /popovertarget="rate-pop-card-a"/);
+  const pop = res.text.slice(res.text.indexOf('id="rate-pop-card-a"'));
+  assert.match(pop, /name="cards\[card-a\]\[rating\]" value="good"\s+checked/);
+  assert.match(pop, /turn one/);
+  assert.match(res.text, /class="card-rating card-rating--good"/);
+});
+
 test('game page shows a rated card that was cut from the deck', async () => {
   const deck = await ratedDeck('CutDeck');
   const rec = await logGame(alice, deck._id, solo('CutOpp'), 'win');

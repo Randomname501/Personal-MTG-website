@@ -14,26 +14,39 @@
   <section class="deck-cards-view">
     <h2>Rate cards</h2>
     {{#if rows.length}}
-      <p class="matchup-note">Rate or add a note for any cards that stood out. Leave the rest blank.</p>
+      <p class="matchup-note">Click a card to rate it or write a note for this game.</p>
+      {{!-- One form around every pop-up: each Save sends all cards' current values,
+            which is what the save route expects (it replaces the game's set). --}}
       <form action="/game-records/{{game._id}}/cards" method="POST">
-        <ul class="rate-list">
+        <ul class="cardlist">
           {{#each rows}}
-            <li class="rate-row{{#if this.cut}} rate-row--cut{{/if}}">
-              <span class="rate-row__name">{{this.name}}{{#if this.cut}} <em>(no longer in deck)</em>{{/if}}</span>
-              <span class="rate-row__choices" role="radiogroup" aria-label="Rating for {{this.name}}">
-                {{#each ../ratings}}
-                  <label class="rate-choice rate-choice--{{#if this}}{{this}}{{else}}none{{/if}}">
-                    <input type="radio" name="cards[{{../scryfallId}}][rating]" value="{{this}}" {{#if (eq this ../rating)}}checked{{/if}} />
-                    {{#if this}}{{this}}{{else}}&mdash;{{/if}}
-                  </label>
-                {{/each}}
-              </span>
-              <input type="text" class="rate-row__note" name="cards[{{this.scryfallId}}][note]" value="{{this.note}}"
-                     maxlength="500" placeholder="Note" aria-label="Note for {{this.name}}" />
+            <li{{#if this.cut}} class="rate-row--cut"{{/if}}>
+              <button type="button" class="cardlist__name card-link" popovertarget="rate-pop-{{this.scryfallId}}">{{this.name}}</button>
+              {{#if this.cut}}<em class="cardlist__meta">(no longer in deck)</em>{{/if}}
+              {{#if this.rating}}<strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}</strong>{{/if}}
+              {{#if this.note}}<span class="cardlist__meta" title="{{this.note}}">&#9998; note</span>{{/if}}
+
+              <div popover id="rate-pop-{{this.scryfallId}}" class="card-pop">
+                <div class="card-pop__head">
+                  <h3>{{this.name}}</h3>
+                  <button type="button" class="card-pop__close" popovertarget="rate-pop-{{this.scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
+                </div>
+                <div class="rate-row__choices" role="radiogroup" aria-label="Rating for {{this.name}}">
+                  {{#each ../ratings}}
+                    <label class="rate-choice rate-choice--{{#if this}}{{this}}{{else}}none{{/if}}">
+                      <input type="radio" name="cards[{{../scryfallId}}][rating]" value="{{this}}" {{#if (eq this ../rating)}}checked{{/if}} />
+                      {{#if this}}{{this}}{{else}}no rating{{/if}}
+                    </label>
+                  {{/each}}
+                </div>
+                <label class="card-pop__label" for="note-{{this.scryfallId}}">Note</label>
+                <textarea id="note-{{this.scryfallId}}" class="card-pop__note" name="cards[{{this.scryfallId}}][note]"
+                          maxlength="500" rows="3" placeholder="How did it play this game?">{{this.note}}</textarea>
+                <button type="submit" class="submit-button">Save</button>
+              </div>
             </li>
           {{/each}}
         </ul>
-        <button type="submit" class="submit-button">Save ratings</button>
       </form>
     {{else}}
       <p>No cards in this deck yet.{{#if deck}} <a href="/decks/{{deck._id}}/cards">Add some in Manage Cards</a>.{{/if}}</p>
