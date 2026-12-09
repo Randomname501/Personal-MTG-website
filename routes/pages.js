@@ -3,7 +3,7 @@ import express from 'express';
 const router = express.Router();
 
 router.get('/', (req, res) => {
-  res.render('home', { title: 'Home' });
+  res.redirect(req.currentUser ? '/dashboard' : '/login');
 });
 
 export { router as pagesRouter };

@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 
 export const GAME_RESULTS = ['win', 'loss', 'draw'];
 
+// Per-game verdicts on individual cards, and the cap on each card's note.
+export const CARD_RATINGS = ['good', 'bad', 'replace'];
+export const NOTE_MAX = 500;
+
 // A game may be a 1v1 or a multiplayer pod; 5 opponents covers a six-seat table.
 export const MAX_OPPONENTS = 5;
 
@@ -11,6 +15,19 @@ const opponentSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     deck: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
+// One card's verdict in one game. The name is a snapshot so the history
+// survives the card being cut from the deck. Only cards the player rated or
+// annotated are stored.
+const cardNoteSchema = new mongoose.Schema(
+  {
+    scryfallId: { type: String, required: true },
+    name: { type: String, required: true },
+    rating: { type: String, enum: CARD_RATINGS },
+    note: { type: String, trim: true, maxlength: NOTE_MAX },
   },
   { _id: false }
 );
@@ -46,6 +63,10 @@ const gameRecordSchema = new mongoose.Schema(
       required: true,
       enum: GAME_RESULTS,
     },
+    cardNotes: {
+      type: [cardNoteSchema],
+      default: [],
+    },
     // Optional: the playgroup this game was played in.
     playgroup: {
       type: mongoose.Schema.Types.ObjectId,
@@ -56,7 +77,7 @@ const gameRecordSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Speed up the leaderboard aggregations, which group by deck/user and split on result.
+// Speed up the stats lookups, which filter by deck/user and split on result.
 gameRecordSchema.index({ deck: 1, result: 1 });
 gameRecordSchema.index({ user: 1, result: 1 });
 

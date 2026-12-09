@@ -60,34 +60,13 @@
   </section>
 
   <section class="deck-section">
-    <h2>Tracked Decks</h2>
-    <div class="deck-grid">
-      {{#each trackedDecks}}
-        <div class="deck-card">
-          {{#if this.commanderImageUrl}}
-            <div class="deck-card__commanders">
-              <img class="deck-card__commander" src="{{this.commanderImageUrl}}" alt="{{this.commander}}" />
-              {{#if this.partnerImageUrl}}<img class="deck-card__commander" src="{{this.partnerImageUrl}}" alt="{{this.partner}}" />{{/if}}
-            </div>
-          {{/if}}
-          <h3><a href="/decks/{{this._id}}">{{this.name}}</a></h3>
-          <p>Format: {{this.format}}</p>
-          <form action="/decks/{{this._id}}/untrack" method="POST">
-            <input type="hidden" name="back" value="/dashboard" />
-            <button type="submit" class="button cancel-button">Untrack</button>
-          </form>
-        </div>
-      {{else}}
-        <p>You aren't tracking any decks yet.</p>
-      {{/each}}
-    </div>
-  </section>
-
-  <section class="deck-section">
     <div class="deck-section__head">
       <h2>Enter Game Records</h2>
       <a href="/game-records">View match history</a>
     </div>
+    {{#if logError}}
+      <p class="error-message" role="alert">That game wasn't saved. Pick a deck and a result, and give each opponent you list both a name and a deck.</p>
+    {{/if}}
     {{#if decks.length}}
     <form action="/game-records" method="POST" class="game-record-form">
       <div class="form-group">

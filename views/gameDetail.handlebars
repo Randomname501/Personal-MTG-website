@@ -1,0 +1,76 @@
+<main class="deck-builder">
+  <p><a href="/game-records">&larr; Match history</a></p>
+  <h1>{{#if deck}}<a href="/decks/{{deck._id}}">{{deck.name}}</a>{{else}}Game{{/if}}</h1>
+  <p class="deck-meta">
+    <span class="result-{{game.result}}">{{game.result}}</span>
+    &middot; {{formatDate game.createdAt}}
+    {{#if game.opponents.length}}&middot; vs {{formatOpponents game.opponents}}{{/if}}
+  </p>
+  <p class="row-actions">
+    <a href="/game-records/{{game._id}}/edit">Edit game</a>
+    <a href="/game-records/{{game._id}}/delete">Delete game</a>
+  </p>
+
+  <section class="db-cards db-panel">
+    <h2 class="db-cards__title">Rate cards</h2>
+    {{#if groups.length}}
+      <p class="db-hint">Click a card to rate it or write a note for this game.</p>
+      {{!-- One form around every pop-up: each Save sends all cards' current values,
+            which is what the save route expects (it replaces the game's set).
+            rate-popover.js resets a pop-up closed without saving. --}}
+      <form action="/game-records/{{game._id}}/cards" method="POST">
+        <div class="stack-groups">
+          {{#each groups}}
+            <section class="stack-group">
+              <div class="stack-group__head">
+                <h3 class="stack-group__title">{{this.label}}</h3>
+                <span class="stack-group__qty">Qty: {{this.count}}</span>
+              </div>
+              <ul class="stack">
+                {{#each this.cards}}
+                  <li class="stack-card">
+                    <button type="button" class="stack-card__face" popovertarget="rate-pop-{{this.scryfallId}}" aria-label="{{this.name}}">
+                      {{#if this.imageUrl}}
+                        <img src="{{this.imageUrl}}" alt="{{this.name}}" loading="lazy" />
+                      {{else}}
+                        <span class="stack-card__text"><strong>{{this.name}}</strong><span>{{this.typeLine}}</span></span>
+                      {{/if}}
+                    </button>
+                    {{#if this.quantity}}<span class="stack-card__qty">{{this.quantity}}</span>{{/if}}
+                    {{#if this.rating}}
+                      <span class="stack-card__tally"><strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}{{#if this.note}} &#9998;{{/if}}</strong></span>
+                    {{else if this.note}}
+                      <span class="stack-card__tally"><span>&#9998; note</span></span>
+                    {{/if}}
+
+                    <div popover id="rate-pop-{{this.scryfallId}}" class="card-pop">
+                      <div class="card-pop__head">
+                        <h3>{{this.name}}</h3>
+                        <button type="button" class="card-pop__close" popovertarget="rate-pop-{{this.scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
+                      </div>
+                      <div class="rate-row__choices" role="radiogroup" aria-label="Rating for {{this.name}}">
+                        {{#each ../../ratings}}
+                          <label class="rate-choice rate-choice--{{#if this}}{{this}}{{else}}none{{/if}}">
+                            <input type="radio" name="cards[{{../scryfallId}}][rating]" value="{{this}}" {{#if (eq this ../rating)}}checked{{/if}} />
+                            {{#if this}}{{this}}{{else}}no rating{{/if}}
+                          </label>
+                        {{/each}}
+                      </div>
+                      <label class="card-pop__label" for="note-{{this.scryfallId}}">Note</label>
+                      <textarea id="note-{{this.scryfallId}}" class="card-pop__note" name="cards[{{this.scryfallId}}][note]"
+                                maxlength="500" rows="3" placeholder="How did it play this game?">{{this.note}}</textarea>
+                      <button type="submit" class="submit-button">Save</button>
+                    </div>
+                  </li>
+                {{/each}}
+              </ul>
+            </section>
+          {{/each}}
+        </div>
+      </form>
+      <script src="/js/rate-popover.js" defer></script>
+    {{else}}
+      <p>No cards in this deck yet.{{#if deck}} <a href="/decks/{{deck._id}}/cards">Add some in Manage Cards</a>.{{/if}}</p>
+    {{/if}}
+  </section>
+</main>

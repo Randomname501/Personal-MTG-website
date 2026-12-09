@@ -105,7 +105,7 @@ test('Considering cards do not count toward the deck', async () => {
   await addTo(user, deck, 'considering');
   const page = await user('GET', `/decks/${deck._id}`);
   assert.match(page.text, /Cards \(0\)/);
-  assert.ok(page.text.includes('<h2>Considering</h2>'));
+  assert.match(page.text, /<h2[^>]*>Considering<\/h2>/);
   assert.ok(page.text.includes('Counterspell'));
 });
 

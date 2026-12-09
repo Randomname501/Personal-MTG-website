@@ -34,12 +34,12 @@
     countInput.addEventListener('change', function () {
       var wanted = parseInt(countInput.value, 10);
       if (Number.isNaN(wanted)) return; // mid-edit; wait for a real value
-      wanted = Math.min(Math.max(wanted, 1), max);
+      wanted = Math.min(Math.max(wanted, 0), max);
       countInput.value = String(wanted);
       resize(wanted);
     });
 
     // Keep the count honest if the browser restored a different row count.
-    countInput.value = String(rows().length || 1);
+    countInput.value = String(rows().length);
   });
 })();

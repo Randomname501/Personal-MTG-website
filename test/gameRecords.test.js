@@ -140,7 +140,7 @@ test('edit page pre-fills and PUT updates the record', async () => {
     result: 'draw',
   });
   assert.equal(put.status, 302);
-  assert.equal(put.location, '/game-records');
+  assert.equal(put.location, `/game-records/${rec._id}`);
 
   const updated = await GameRecord.findById(rec._id).lean();
   assert.deepEqual(updated.opponents, [{ name: 'Ben', deck: 'Storm' }]);
@@ -216,16 +216,51 @@ test('a sixth opponent is rejected and no record is created', async () => {
   assert.equal(await GameRecord.findOne({ 'opponents.deck': 'SixDeckOne' }), null);
 });
 
-test('a game with no opponents at all is rejected', async () => {
+test('a game can be logged with no opponents', async () => {
   const aggro = await Deck.findOne({ name: 'Aggro' });
   const before = await GameRecord.countDocuments();
+  const res = await alice.request('POST', '/game-records', { deck_id: aggro._id.toString(), result: 'draw' });
+  assert.equal(res.status, 302);
+  assert.equal(await GameRecord.countDocuments(), before + 1);
+  const rec = await GameRecord.findOne({ result: 'draw', deck: aggro._id }).sort({ createdAt: -1 }).lean();
+  assert.deepEqual(rec.opponents, []);
+});
 
-  await alice.request('POST', '/game-records', {
+test('a half-filled opponent on quick log comes back to the dashboard with an error', async () => {
+  const aggro = await Deck.findOne({ name: 'Aggro' });
+  const before = await GameRecord.countDocuments();
+  const res = await alice.request('POST', '/game-records', {
     deck_id: aggro._id.toString(),
+    ...opponentFields([{ name: 'OnlyAName', deck: '' }]),
     result: 'win',
   });
-
+  assert.equal(res.status, 302);
+  assert.equal(res.location, '/dashboard?logError=1');
   assert.equal(await GameRecord.countDocuments(), before);
+  const dash = await alice.request('GET', res.location);
+  assert.match(dash.text, /That game wasn't saved/);
+});
+
+test('blank opponent rows are dropped, not rejected', async () => {
+  const aggro = await Deck.findOne({ name: 'Aggro' });
+  const res = await alice.request('POST', '/game-records', {
+    deck_id: aggro._id.toString(),
+    ...opponentFields([{ name: 'Lia', deck: 'BlankRowsDeck' }, { name: '  ', deck: '' }]),
+    result: 'win',
+  });
+  assert.equal(res.status, 302);
+  const rec = await GameRecord.findOne({ 'opponents.deck': 'BlankRowsDeck' }).lean();
+  assert.deepEqual(rec.opponents, [{ name: 'Lia', deck: 'BlankRowsDeck' }]);
+});
+
+test('a game with no opponents renders on match history and the game page', async () => {
+  const deck = await Deck.findOne({ name: 'Aggro' });
+  const res = await alice.request('POST', '/game-records', { deck_id: deck._id.toString(), result: 'loss' });
+  const page = await alice.request('GET', res.location);
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /vs\s*&mdash;/);
+  const history = await alice.request('GET', '/game-records');
+  assert.equal(history.status, 200);
 });
 
 test('match history renders every opponent as "Name (Deck)"', async () => {
@@ -345,6 +380,253 @@ test('filtering by another user\'s deck id is ignored (not leaked/filtered to it
   assert.match(res.text, /Burn/);
   assert.match(res.text, /Tron/);
   assert.match(res.text, /Goblins/);
+});
+
+// --- Game page: per-card ratings and notes ---
+
+const CARDS = [
+  { scryfallId: 'card-a', name: 'Sol Ring', typeLine: 'Artifact', quantity: 1 },
+  { scryfallId: 'card-b', name: 'Cultivate', typeLine: 'Sorcery', quantity: 1 },
+];
+
+// A fresh deck of Alice's holding CARDS (seeded directly; no Scryfall calls).
+const ratedDeck = async (name, cards = CARDS) => {
+  await alice.request('POST', '/decks', { name, format: 'Commander', colors: ['G'] });
+  const deck = await Deck.findOne({ name });
+  await Deck.updateOne({ _id: deck._id }, { $set: { cards } });
+  return deck;
+};
+
+test('quick log redirects to the new game page', async () => {
+  const deck = await ratedDeck('QuickLogDeck');
+  const res = await alice.request('POST', '/game-records', {
+    deck_id: deck._id.toString(),
+    ...opponentFields(solo('QuickLogOpp')),
+    result: 'win',
+  });
+  assert.equal(res.status, 302);
+  assert.match(res.location, /^\/game-records\/[0-9a-f]{24}$/);
+  const rec = await GameRecord.findOne({ 'opponents.deck': 'QuickLogOpp' });
+  assert.equal(res.location, `/game-records/${rec._id}`);
+});
+
+test('game page lists every deck card with rating controls', async () => {
+  const deck = await ratedDeck('ListDeck');
+  const rec = await logGame(alice, deck._id, solo('ListOpp'), 'win');
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Sol Ring/);
+  assert.match(res.text, /Cultivate/);
+  assert.match(res.text, /name="cards\[card-a\]\[rating\]"/);
+  assert.match(res.text, /name="cards\[card-b\]\[note\]"/);
+});
+
+test('saving ratings stores only filled rows and redirects back', async () => {
+  const deck = await ratedDeck('SaveDeck');
+  const rec = await logGame(alice, deck._id, solo('SaveOpp'), 'loss');
+  const res = await alice.request('POST', `/game-records/${rec._id}/cards`, {
+    'cards[card-a][rating]': 'good',
+    'cards[card-a][note]': '',
+    'cards[card-b][rating]': '',
+    'cards[card-b][note]': '',
+  });
+  assert.equal(res.status, 302);
+  assert.equal(res.location, `/game-records/${rec._id}`);
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.deepEqual(saved.cardNotes, [{ scryfallId: 'card-a', name: 'Sol Ring', rating: 'good' }]);
+});
+
+test('game page cards open a rating pop-up, and a rated card shows its rating', async () => {
+  const deck = await ratedDeck('PopupDeck');
+  const rec = await logGame(alice, deck._id, solo('PopupOpp'), 'win');
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'good', 'cards[card-a][note]': 'turn one' });
+
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.match(res.text, /popovertarget="rate-pop-card-a"/);
+  const pop = res.text.slice(res.text.indexOf('id="rate-pop-card-a"'));
+  assert.match(pop, /name="cards\[card-a\]\[rating\]" value="good"\s+checked/);
+  assert.match(pop, /turn one/);
+  assert.match(res.text, /class="card-rating card-rating--good"/);
+});
+
+test('game page shows the deck as card stacks grouped by type', async () => {
+  const deck = await ratedDeck('GameGridDeck');
+  const rec = await logGame(alice, deck._id, solo('GameGridOpp'), 'win');
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.match(res.text, /class="deck-builder"/);
+  assert.match(res.text, /stack-group__title">Artifacts/);
+  assert.match(res.text, /stack-group__title">Sorceries/);
+});
+
+test('game page shows a rated card that was cut from the deck', async () => {
+  const deck = await ratedDeck('CutDeck');
+  const rec = await logGame(alice, deck._id, solo('CutOpp'), 'win');
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'replace' });
+  await Deck.updateOne({ _id: deck._id }, { $set: { cards: [CARDS[1]] } });
+
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Sol Ring/);
+  assert.match(res.text, /stack-group__title">No longer in deck/);
+
+  // Re-saving the page keeps the cut card's verdict.
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'replace' });
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.deepEqual(saved.cardNotes, [{ scryfallId: 'card-a', name: 'Sol Ring', rating: 'replace' }]);
+});
+
+test('game page for a deck with no cards points to Manage Cards', async () => {
+  const deck = await ratedDeck('EmptyDeck', []);
+  const rec = await logGame(alice, deck._id, solo('EmptyOpp'), 'draw');
+  const res = await alice.request('GET', `/game-records/${rec._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /No cards in this deck yet/);
+  assert.match(res.text, new RegExp(`/decks/${deck._id}/cards`));
+});
+
+test('a legacy game without cardNotes renders', async () => {
+  const deck = await ratedDeck('LegacyNotesDeck');
+  const alices = await GameRecord.findOne({ deck: deck._id }).lean();
+  const user = alices?.user ?? (await Deck.findById(deck._id).lean()).owner;
+  const { insertedId } = await GameRecord.collection.insertOne({
+    user, deck: deck._id, opponents: [{ name: 'Old', deck: 'OldDeck' }], result: 'win',
+    createdAt: new Date(), updatedAt: new Date(),
+  });
+  const res = await alice.request('GET', `/game-records/${insertedId}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Sol Ring/);
+});
+
+test('another user cannot view or save ratings on my game', async () => {
+  const deck = await ratedDeck('PrivateDeck');
+  const rec = await logGame(alice, deck._id, solo('PrivateOpp'), 'win');
+  const erin = makeClient();
+  await erin.request('POST', '/register', { username_input: 'Erin', password_input: 'hunter2hunter' });
+
+  const view = await erin.request('GET', `/game-records/${rec._id}`);
+  assert.equal(view.status, 404);
+  const save = await erin.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'bad' });
+  assert.equal(save.status, 404);
+  const unchanged = await GameRecord.findById(rec._id).lean();
+  assert.deepEqual(unchanged.cardNotes, []);
+});
+
+test('changing a game\'s deck clears its card notes', async () => {
+  const deck = await ratedDeck('SwitchFromDeck');
+  const other = await ratedDeck('SwitchToDeck');
+  const rec = await logGame(alice, deck._id, solo('SwitchOpp'), 'win');
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'good' });
+
+  await alice.request('PUT', `/game-records/${rec._id}`, {
+    deck_id: other._id.toString(),
+    ...opponentFields(solo('SwitchOpp')),
+    result: 'win',
+  });
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.equal(saved.deck.toString(), other._id.toString());
+  assert.equal(saved.cardNotes.length, 0);
+});
+
+test('editing a game without changing its deck keeps its card notes', async () => {
+  const deck = await ratedDeck('KeepDeck');
+  const rec = await logGame(alice, deck._id, solo('KeepOpp'), 'win');
+  await alice.request('POST', `/game-records/${rec._id}/cards`, { 'cards[card-a][rating]': 'good' });
+
+  await alice.request('PUT', `/game-records/${rec._id}`, {
+    deck_id: deck._id.toString(),
+    ...opponentFields(solo('KeepOpp')),
+    result: 'loss',
+  });
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.equal(saved.result, 'loss');
+  assert.equal(saved.cardNotes.length, 1);
+});
+
+// --- Deck page: card performance ---
+
+test("a friend viewing my public deck sees the cards but none of my ratings", async () => {
+  const deck = await ratedDeck('SharedDeck');
+  const g = await logGame(alice, deck._id, solo('SharedOpp'), 'win');
+  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'bad', 'cards[card-a][note]': 'secret note' });
+  const fran = makeClient();
+  await fran.request('POST', '/register', { username_input: 'Fran', password_input: 'hunter2hunter' });
+  const res = await fran.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Sol Ring/);
+  assert.doesNotMatch(res.text, /secret note/);
+  assert.doesNotMatch(res.text, /popovertarget="card-pop-/);
+  const own = await alice.request('GET', `/decks/${deck._id}`);
+  assert.match(own.text, /secret note/);
+});
+
+test('deck page card opens a pop-up with its ratings and notes from every game', async () => {
+  const deck = await ratedDeck('TallyDeck');
+  const g1 = await logGame(alice, deck._id, solo('TallyOpp1'), 'win');
+  const g2 = await logGame(alice, deck._id, solo('TallyOpp2'), 'loss');
+  await alice.request('POST', `/game-records/${g1._id}/cards`, { 'cards[card-b][rating]': 'replace' });
+  await alice.request('POST', `/game-records/${g2._id}/cards`, {
+    'cards[card-b][rating]': 'bad',
+    'cards[card-b][note]': 'too slow',
+  });
+
+  const res = await alice.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /popovertarget="card-pop-card-b"/);
+  const pop = res.text.slice(res.text.indexOf('id="card-pop-card-b"'));
+  assert.match(pop, /too slow/);
+  assert.match(pop, /1 bad/);
+  assert.match(pop, /1 replace/);
+  assert.match(pop, new RegExp(`/game-records/${g2._id}`));
+});
+
+test('deck page shows a grouped card grid with a stats sidebar', async () => {
+  const deck = await ratedDeck('GridDeck');
+  await logGame(alice, deck._id, solo('GridOpp'), 'win');
+  const res = await alice.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /class="deck-builder"/);
+  assert.match(res.text, /class="stack"/);
+  assert.match(res.text, /stack-group__title">Artifacts/);
+  assert.match(res.text, /stack-group__title">Sorceries/);
+  assert.match(res.text, /Deck size/);
+  assert.match(res.text, /Mana curve/);
+  assert.match(res.text, /Matchups/);
+  assert.match(res.text, /Weekly win rate/);
+  assert.match(res.text, /popovertarget="card-pop-card-a"/);
+});
+
+test('deck page toolbar switches to a list grouped by mana value', async () => {
+  const deck = await ratedDeck('ListViewDeck', [
+    { scryfallId: 'lv-a', name: 'Sol Ring', typeLine: 'Artifact', cmc: 1, quantity: 1 },
+    { scryfallId: 'lv-b', name: 'Cultivate', typeLine: 'Sorcery', cmc: 3, quantity: 1 },
+  ]);
+  const res = await alice.request('GET', `/decks/${deck._id}?view=list&group=cmc`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /class="decklist"/);
+  assert.doesNotMatch(res.text, /class="stack"/);
+  assert.match(res.text, /<h3>1 <span>/);
+  assert.match(res.text, /<h3>3 <span>/);
+  assert.match(res.text, /<option value="list" selected/);
+});
+
+test('deck page filter narrows the cards by name', async () => {
+  const deck = await ratedDeck('FilterDeck');
+  const res = await alice.request('GET', `/decks/${deck._id}?q=sol`);
+  assert.match(res.text, /popovertarget="card-pop-card-a"/);
+  assert.doesNotMatch(res.text, /popovertarget="card-pop-card-b"/);
+  assert.match(res.text, /value="sol"/);
+});
+
+test('a game page save with long notes on a big deck is not rejected', async () => {
+  // 120 cards, each with a 500-char non-ASCII note: well past express's 100kb default.
+  const cards = Array.from({ length: 120 }, (_, i) => ({ scryfallId: `big-${i}`, name: `Card ${i}`, typeLine: 'Creature', quantity: 1 }));
+  const deck = await ratedDeck('BigNotesDeck', cards);
+  const rec = await logGame(alice, deck._id, solo('BigNotesOpp'), 'win');
+  const form = Object.fromEntries(cards.map((c) => [`cards[${c.scryfallId}][note]`, 'é'.repeat(500)]));
+  const res = await alice.request('POST', `/game-records/${rec._id}/cards`, form);
+  assert.equal(res.status, 302);
+  const saved = await GameRecord.findById(rec._id).lean();
+  assert.equal(saved.cardNotes.length, 120);
 });
 
 // --- CSV export ---
