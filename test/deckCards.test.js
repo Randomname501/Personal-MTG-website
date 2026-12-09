@@ -200,14 +200,12 @@ test('deck detail shows the card list and a Manage Cards button for the owner', 
   assert.match(res.text, /Manage Cards/);
 });
 
-test('deck detail shows the card list but no Manage button to a non-owner', async () => {
+test('deck detail is hidden from a non-owner', async () => {
   const deck = await aliceDeck();
   const frank = makeClient();
   await frank.request('POST', '/register', { username_input: 'Frank', password_input: 'hunter2hunter' });
   const res = await frank.request('GET', `/decks/${deck._id}`);
-  assert.equal(res.status, 200);
-  assert.match(res.text, /Counterspell/); // list is public
-  assert.doesNotMatch(res.text, /Manage Cards/); // but the button is owner-only
+  assert.equal(res.status, 404);
 });
 
 test('adding with no scryfall_id redirects without modifying the deck', async () => {

@@ -485,4 +485,56 @@ test('editing a game without changing its deck keeps its card notes', async () =
   assert.equal(saved.cardNotes.length, 1);
 });
 
+// --- Deck page: card performance ---
+
+test('deck page 404s for a non-owner', async () => {
+  const deck = await ratedDeck('OwnerOnlyDeck');
+  const fran = makeClient();
+  await fran.request('POST', '/register', { username_input: 'Fran', password_input: 'hunter2hunter' });
+  const res = await fran.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 404);
+});
+
+test('deck page shows per-card tallies and notes', async () => {
+  const deck = await ratedDeck('TallyDeck');
+  const g1 = await logGame(alice, deck._id, solo('TallyOpp1'), 'win');
+  const g2 = await logGame(alice, deck._id, solo('TallyOpp2'), 'loss');
+  await alice.request('POST', `/game-records/${g1._id}/cards`, {
+    'cards[card-a][rating]': 'good',
+    'cards[card-b][rating]': 'replace',
+  });
+  await alice.request('POST', `/game-records/${g2._id}/cards`, {
+    'cards[card-b][rating]': 'replace',
+    'cards[card-b][note]': 'too slow',
+  });
+
+  const res = await alice.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Needs replacing/);
+  assert.match(res.text, /Cultivate/);
+  assert.match(res.text, /1 good/);
+  assert.match(res.text, /2 replace/);
+  assert.match(res.text, /too slow/);
+  assert.match(res.text, new RegExp(`/game-records/${g2._id}`));
+});
+
+test('deck page hides Needs replacing when nothing is flagged', async () => {
+  const deck = await ratedDeck('CalmDeck');
+  const g = await logGame(alice, deck._id, solo('CalmOpp'), 'win');
+  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'good' });
+  const res = await alice.request('GET', `/decks/${deck._id}`);
+  assert.equal(res.status, 200);
+  assert.doesNotMatch(res.text, /Needs replacing/);
+});
+
+test('deck page lists cut cards that still have ratings', async () => {
+  const deck = await ratedDeck('CutListDeck');
+  const g = await logGame(alice, deck._id, solo('CutListOpp'), 'win');
+  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'bad' });
+  await Deck.updateOne({ _id: deck._id }, { $set: { cards: [CARDS[1]] } });
+  const res = await alice.request('GET', `/decks/${deck._id}`);
+  assert.match(res.text, /Cut cards/);
+  assert.match(res.text, /Sol Ring/);
+});
+
 export { makeClient, logGame, opponentFields };

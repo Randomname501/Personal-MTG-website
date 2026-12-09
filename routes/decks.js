@@ -1,8 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Deck, DECK_FORMATS, MTG_COLORS } from '../models/index.js';
+import { Deck, GameRecord, DECK_FORMATS, MTG_COLORS } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getDeckStats } from '../lib/stats.js';
+import { getCardPerformance } from '../lib/cardPerformance.js';
 import { searchCards, getCardById, getCardByName } from '../lib/scryfall.js';
 
 const router = express.Router();
@@ -63,17 +64,20 @@ router.post('/decks', requireAuth, async (req, res, next) => {
 
 router.get('/decks/:id', requireAuth, async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).render('404', { title: 'Not Found' });
-    }
-    const deck = await Deck.findById(req.params.id).lean();
-    if (!deck) {
-      return res.status(404).render('404', { title: 'Not Found' });
-    }
-    const stats = await getDeckStats(deck._id);
-    const isOwner = req.currentUser._id.toString() === deck.owner.toString();
-    const cardCount = (deck.cards || []).reduce((sum, c) => sum + c.quantity, 0);
-    res.render('deckDetail', { title: deck.name, deck, stats, isOwner, cardCount });
+    const deck = await findOwnedDeck(req.params.id, req.currentUser._id);
+    if (!deck) return res.status(404).render('404', { title: 'Not Found' });
+
+    const [stats, games] = await Promise.all([
+      getDeckStats(deck._id),
+      GameRecord.find({ deck: deck._id, user: req.currentUser._id }).select('createdAt result cardNotes').lean(),
+    ]);
+    const cards = deck.toObject().cards || [];
+    const cardCount = cards.reduce((sum, c) => sum + c.quantity, 0);
+    const performance = getCardPerformance(cards, games);
+    const qty = new Map(cards.map((c) => [c.scryfallId, c.quantity]));
+    for (const row of performance.cards) row.quantity = qty.get(row.scryfallId);
+
+    res.render('deckDetail', { title: deck.name, deck: deck.toObject(), stats, cardCount, performance });
   } catch (err) {
     next(err);
   }

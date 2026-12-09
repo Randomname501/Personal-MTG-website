@@ -1,31 +1,12 @@
 <main>
   <p><a href="/dashboard">&larr; Back to dashboard</a></p>
+  {{#if deck.commanderImageUrl}}
+    <img class="deck-card__commander" src="{{deck.commanderImageUrl}}" alt="{{deck.commander}}" />
+  {{/if}}
   <h1>{{deck.name}}</h1>
   <p class="deck-meta">
     {{deck.format}}{{#if deck.commander}} &middot; {{deck.commander}}{{/if}}{{#if deck.archetype}} &middot; {{deck.archetype}}{{/if}}{{#if deck.colors.length}} &middot; {{#each deck.colors}}{{this}} {{/each}}{{/if}}
   </p>
-
-  <section class="deck-cards-view">
-    <div class="deck-cards-view__head">
-      <h2>Cards ({{cardCount}})</h2>
-      {{#if isOwner}}
-        <a href="/decks/{{deck._id}}/cards" class="button">Manage Cards</a>
-      {{/if}}
-    </div>
-    {{#if deck.cards.length}}
-      <ul class="cardlist">
-        {{#each deck.cards}}
-          <li>
-            <span class="cardlist__qty">{{this.quantity}}&times;</span>
-            <span class="cardlist__name">{{this.name}}</span>
-            <span class="cardlist__meta">{{this.manaCost}} &middot; {{this.typeLine}}</span>
-          </li>
-        {{/each}}
-      </ul>
-    {{else}}
-      <p>No cards in this deck yet.{{#if isOwner}} <a href="/decks/{{deck._id}}/cards">Add some</a>.{{/if}}</p>
-    {{/if}}
-  </section>
 
   <section class="deck-stats">
     <h2>Record</h2>
@@ -75,4 +56,40 @@
     </section>
   {{/if}}
 
+  {{#if performance.needsReplacing.length}}
+    <section class="deck-stats needs-replacing">
+      <h2>Needs replacing</h2>
+      <ul class="cardlist">
+        {{#each performance.needsReplacing}}
+          <li>
+            <span class="cardlist__name">{{this.name}}</span>
+            <span class="cardlist__meta">{{this.replace}} replace &middot; {{this.bad}} bad &middot; {{this.good}} good</span>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  <section class="deck-cards-view">
+    <div class="deck-cards-view__head">
+      <h2>Cards ({{cardCount}})</h2>
+      <a href="/decks/{{deck._id}}/cards" class="button">Manage Cards</a>
+    </div>
+    {{#if performance.cards.length}}
+      <div class="perf-list">
+        {{#each performance.cards}}{{> cardPerformanceRow}}{{/each}}
+      </div>
+    {{else}}
+      <p>No cards in this deck yet. <a href="/decks/{{deck._id}}/cards">Add some</a>.</p>
+    {{/if}}
+  </section>
+
+  {{#if performance.cutCards.length}}
+    <section class="deck-cards-view">
+      <h2>Cut cards</h2>
+      <div class="perf-list">
+        {{#each performance.cutCards}}{{> cardPerformanceRow}}{{/each}}
+      </div>
+    </section>
+  {{/if}}
 </main>
