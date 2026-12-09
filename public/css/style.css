@@ -505,17 +505,37 @@ main:not(.landing) h2 {
   margin-bottom: 0.5rem;
 }
 
+.deck-section { margin-bottom: 2.2rem; }
+.deck-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.deck-section__head h2 { margin: 0; }
+
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
 .deck-card {
   background: #fbf8ef;
   border: 1px solid var(--rule);
   border-left: 4px solid var(--mana-u);
   border-radius: 6px;
   padding: 1.2rem 1.4rem;
-  margin-bottom: 1rem;
   box-shadow: var(--shadow-card);
 }
 .deck-card h3 { font-family: 'Cinzel', serif; margin-bottom: 0.3rem; }
 .deck-card p { color: var(--ink-soft); font-size: 0.92rem; }
+.deck-card__commander {
+  width: 100%;
+  border-radius: 4px;
+  margin-bottom: 0.8rem;
+}
 
 .view-deck-button {
   display: inline-block;
