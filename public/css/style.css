@@ -689,19 +689,41 @@ main h2 {
 .rate-row__note { flex: 2 1 14rem; min-width: 0; }
 
 /* ============================================================
-   DECK PAGE — per-card performance
+   CARD POP-UPS  (native popover: deck history + game rating)
    ============================================================ */
-.perf-row { border-bottom: 1px solid var(--rule); padding: 0.45rem 0; }
-.perf-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; cursor: pointer; }
-.perf-row summary::-webkit-details-marker { display: none; }
-/* flex drops the native disclosure triangle, so draw one */
-.perf-row summary::before { content: "B8"; color: var(--ink-soft); width: 0.8rem; }
-.perf-row[open] summary::before { content: "BE"; }
-.perf-row__tally { margin-left: auto; color: var(--ink-soft); font-size: 0.85rem; }
-.perf-row__notes { list-style: none; margin: 0.5rem 0 0.3rem 1.2rem; padding: 0; }
-.perf-row__notes li { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.2rem 0; font-size: 0.9rem; }
-.perf-row__empty { margin: 0.4rem 0 0 1.2rem; color: var(--ink-soft); font-size: 0.9rem; }
-.perf-rating { text-transform: capitalize; }
-.perf-rating--good { color: var(--mana-g); }
-.perf-rating--bad { color: var(--mana-r); }
-.perf-rating--replace { color: var(--mana-b); }
+.card-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted var(--ink-soft);
+  text-underline-offset: 3px;
+}
+.card-link:hover, .card-link:focus-visible { color: var(--gold); }
+.card-pop {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: 80vh;
+  overflow: auto;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+.card-pop::backdrop { background: rgb(0 0 0 / 0.35); }
+.card-pop__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+.card-pop__head h3 { font-family: 'Cinzel', serif; font-size: 1.15rem; margin: 0; }
+.card-pop__close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--ink-soft); }
+.card-pop__tally { color: var(--ink-soft); margin-bottom: 0.6rem; }
+.card-pop__notes { list-style: none; margin: 0; padding: 0; }
+.card-pop__notes li { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid var(--rule); font-size: 0.92rem; }
+.card-pop__empty { color: var(--ink-soft); }
+.card-rating { text-transform: capitalize; }
+.card-rating--good { color: var(--mana-g); }
+.card-rating--bad { color: var(--mana-r); }
+.card-rating--replace { color: var(--mana-b); }

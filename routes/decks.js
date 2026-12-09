@@ -73,11 +73,13 @@ router.get('/decks/:id', requireAuth, async (req, res, next) => {
     ]);
     const cards = deck.toObject().cards || [];
     const cardCount = cards.reduce((sum, c) => sum + c.quantity, 0);
-    const performance = getCardPerformance(cards, games);
-    const qty = new Map(cards.map((c) => [c.scryfallId, c.quantity]));
-    for (const row of performance.cards) row.quantity = qty.get(row.scryfallId);
-
-    res.render('deckDetail', { title: deck.name, deck: deck.toObject(), stats, cardCount, performance });
+    res.render('deckDetail', {
+      title: deck.name,
+      deck: deck.toObject(),
+      stats,
+      cardCount,
+      cards: getCardPerformance(cards, games),
+    });
   } catch (err) {
     next(err);
   }

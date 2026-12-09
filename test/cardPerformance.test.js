@@ -37,7 +37,7 @@ test('parseCardNotes tolerates a missing cards field', () => {
   assert.deepEqual(parseCardNotes({}, deck, undefined), []);
 });
 
-test('getCardPerformance tallies, orders notes newest-first, and splits cut cards', () => {
+test('getCardPerformance tallies deck cards and orders notes newest-first', () => {
   const g1 = {
     _id: 'g1', createdAt: new Date('2026-01-01'), result: 'win',
     cardNotes: [{ scryfallId: 'a', name: 'Sol Ring', rating: 'good', note: 'great' }, { scryfallId: 'b', name: 'Cultivate', rating: 'replace' }],
@@ -50,16 +50,13 @@ test('getCardPerformance tallies, orders notes newest-first, and splits cut card
 
   const perf = getCardPerformance(deck, [g1, g3, g2]);
 
-  assert.deepEqual(perf.cards[0], {
+  assert.deepEqual(perf[0], {
     scryfallId: 'a', name: 'Sol Ring', good: 1, bad: 0, replace: 0,
     notes: [{ gameId: 'g1', date: g1.createdAt, result: 'win', rating: 'good', note: 'great' }],
   });
-  assert.equal(perf.cards[1].scryfallId, 'b');
-  assert.equal(perf.cards[1].replace, 1);
-  assert.equal(perf.cards[1].bad, 1);
-  assert.equal(perf.cards[1].notes[0].note, 'slow');
-  assert.equal(perf.cutCards.length, 1);
-  assert.equal(perf.cutCards[0].name, 'Old Card');
-  assert.equal(perf.cutCards[0].replace, 1);
-  assert.deepEqual(perf.needsReplacing.map((r) => r.scryfallId), ['b', 'x']);
+  assert.equal(perf[1].scryfallId, 'b');
+  assert.equal(perf[1].replace, 1);
+  assert.equal(perf[1].bad, 1);
+  assert.equal(perf[1].notes[0].note, 'slow');
+  assert.equal(perf.length, 2); // the cut card 'x' is not on the deck view
 });

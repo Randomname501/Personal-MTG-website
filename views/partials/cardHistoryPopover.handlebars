@@ -1,0 +1,22 @@
+{{!-- Deck page: one card's ratings and notes from every game, opened by clicking the card. --}}
+<div popover id="card-pop-{{scryfallId}}" class="card-pop">
+  <div class="card-pop__head">
+    <h3>{{name}}</h3>
+    <button type="button" class="card-pop__close" popovertarget="card-pop-{{scryfallId}}" popovertargetaction="hide" aria-label="Close">&times;</button>
+  </div>
+  <p class="card-pop__tally">{{good}} good &middot; {{bad}} bad &middot; {{replace}} replace</p>
+  {{#if notes.length}}
+    <ul class="card-pop__notes">
+      {{#each notes}}
+        <li>
+          <a href="/game-records/{{this.gameId}}">{{formatDate this.date}}</a>
+          <span class="result-{{this.result}}">{{this.result}}</span>
+          {{#if this.rating}}<strong class="card-rating card-rating--{{this.rating}}">{{this.rating}}</strong>{{/if}}
+          {{#if this.note}}<span>{{this.note}}</span>{{/if}}
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="card-pop__empty">Not rated in any game yet. Open a game from Match History to rate it.</p>
+  {{/if}}
+</div>

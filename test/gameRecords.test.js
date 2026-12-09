@@ -515,46 +515,36 @@ test('deck page 404s for a non-owner', async () => {
   assert.equal(res.status, 404);
 });
 
-test('deck page shows per-card tallies and notes', async () => {
+test('deck page card opens a pop-up with its ratings and notes from every game', async () => {
   const deck = await ratedDeck('TallyDeck');
   const g1 = await logGame(alice, deck._id, solo('TallyOpp1'), 'win');
   const g2 = await logGame(alice, deck._id, solo('TallyOpp2'), 'loss');
-  await alice.request('POST', `/game-records/${g1._id}/cards`, {
-    'cards[card-a][rating]': 'good',
-    'cards[card-b][rating]': 'replace',
-  });
+  await alice.request('POST', `/game-records/${g1._id}/cards`, { 'cards[card-b][rating]': 'replace' });
   await alice.request('POST', `/game-records/${g2._id}/cards`, {
-    'cards[card-b][rating]': 'replace',
+    'cards[card-b][rating]': 'bad',
     'cards[card-b][note]': 'too slow',
   });
 
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Needs replacing/);
-  assert.match(res.text, /Cultivate/);
-  assert.match(res.text, /1 good/);
-  assert.match(res.text, /2 replace/);
-  assert.match(res.text, /too slow/);
-  assert.match(res.text, new RegExp(`/game-records/${g2._id}`));
+  assert.match(res.text, /popovertarget="card-pop-card-b"/);
+  const pop = res.text.slice(res.text.indexOf('id="card-pop-card-b"'));
+  assert.match(pop, /too slow/);
+  assert.match(pop, /1 bad/);
+  assert.match(pop, /1 replace/);
+  assert.match(pop, new RegExp(`/game-records/${g2._id}`));
 });
 
-test('deck page hides Needs replacing when nothing is flagged', async () => {
-  const deck = await ratedDeck('CalmDeck');
-  const g = await logGame(alice, deck._id, solo('CalmOpp'), 'win');
-  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'good' });
+test('deck page is back to the plain card list with record, matchups and trend', async () => {
+  const deck = await ratedDeck('PlainDeck');
+  await logGame(alice, deck._id, solo('PlainOpp'), 'win');
   const res = await alice.request('GET', `/decks/${deck._id}`);
   assert.equal(res.status, 200);
-  assert.doesNotMatch(res.text, /Needs replacing/);
-});
-
-test('deck page lists cut cards that still have ratings', async () => {
-  const deck = await ratedDeck('CutListDeck');
-  const g = await logGame(alice, deck._id, solo('CutListOpp'), 'win');
-  await alice.request('POST', `/game-records/${g._id}/cards`, { 'cards[card-a][rating]': 'bad' });
-  await Deck.updateOne({ _id: deck._id }, { $set: { cards: [CARDS[1]] } });
-  const res = await alice.request('GET', `/decks/${deck._id}`);
-  assert.match(res.text, /Cut cards/);
-  assert.match(res.text, /Sol Ring/);
+  assert.match(res.text, /Cards \(2\)/);
+  assert.match(res.text, /Artifact/); // card meta line
+  assert.match(res.text, /Matchups/);
+  assert.match(res.text, /Weekly win rate/);
+  assert.doesNotMatch(res.text, /Needs replacing|Cut cards/);
 });
 
 test('a game page save with long notes on a big deck is not rejected', async () => {
