@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { searchCards, getCardById } from '../lib/scryfall.js';
+import { searchCards, getCardById, getCardByName } from '../lib/scryfall.js';
 
 let server;
 let baseUrl;
@@ -43,6 +43,7 @@ before(async () => {
       res.statusCode = 404; // Scryfall's no-match behavior
       return res.end(JSON.stringify({ object: 'error', details: 'no cards found' }));
     }
+    if (u.pathname === '/cards/named' && u.searchParams.get('fuzzy') === 'slow') return; // never answers
     if (u.pathname === '/cards/abc-123') return res.end(JSON.stringify(NORMAL_CARD));
     if (u.pathname === '/cards/dfc-1') return res.end(JSON.stringify(DFC_CARD));
     res.statusCode = 404;
@@ -58,6 +59,7 @@ before(async () => {
 });
 
 after(async () => {
+  server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -89,4 +91,10 @@ test('getCardById pulls mana cost and image from the front face of a DFC', async
   assert.equal(card.manaCost, '{U}');
   assert.equal(card.imageUrl, 'http://img/delver.jpg');
   assert.equal(card.cmc, 1);
+});
+
+test('getCardByName gives up on a Scryfall that never answers', async () => {
+  const started = Date.now();
+  await assert.rejects(getCardByName('slow', { timeoutMs: 50 }));
+  assert.ok(Date.now() - started < 2000);
 });

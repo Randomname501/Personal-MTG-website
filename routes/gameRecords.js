@@ -221,7 +221,7 @@ router.put('/game-records/:id', requireAuth, async (req, res, next) => {
     record.opponentDeck = undefined;
     record.result = input.result;
     await record.save();
-    res.redirect('/game-records');
+    res.redirect(`/game-records/${record._id}`);
   } catch (err) {
     next(err);
   }

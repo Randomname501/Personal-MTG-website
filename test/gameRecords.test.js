@@ -140,7 +140,7 @@ test('edit page pre-fills and PUT updates the record', async () => {
     result: 'draw',
   });
   assert.equal(put.status, 302);
-  assert.equal(put.location, '/game-records');
+  assert.equal(put.location, `/game-records/${rec._id}`);
 
   const updated = await GameRecord.findById(rec._id).lean();
   assert.deepEqual(updated.opponents, [{ name: 'Ben', deck: 'Storm' }]);

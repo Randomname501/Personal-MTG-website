@@ -150,3 +150,26 @@ Logged out: Login, Register. Logged in: Dashboard, Match History, Logout.
 - Test coverage: unit test for `getCardPerformance`; route tests for save rules
   (foreign scryfallId rejected, empty rows dropped, owner-only), deck-change wipe,
   and the deck page 404 for non-owners. Remove tests for deleted features.
+
+## Revisions after first review (2026-12-08)
+
+User feedback changed the design after the first build; this supersedes the
+sections above where they conflict.
+
+- **Opponents are optional.** A game may have 0–5 opponents; fully blank rows
+  are dropped, a row with only a name or only a deck is still rejected.
+- **No per-card tallies, "Needs replacing" or "Cut cards" on the deck page.**
+  Ratings are only seen by clicking a card, which opens a pop-up (native HTML
+  popover) with its good/bad/replace counts and every note, linked to its game.
+- **Rating happens in a pop-up.** On the game page, clicking a card opens a
+  pop-up with the rating choices and a note box. All pop-ups sit in one form,
+  so Save sends every card's current values (the save route replaces the set).
+- **Deck and game pages use a card-grid workspace** modelled on deck-builder
+  sites: a dark toolbar (card search, view as grid/list, group by
+  type/mana value/color/none, sort by name/mana value, name filter — all GET
+  query params), groups shown as overlapping card-image stacks with a Qty
+  header, and on the deck page a sidebar with deck info, colors, mana curve,
+  matchups and weekly win rate (the weekly trend and card-breakdown helpers
+  are back for this). Grouping lives in `lib/deckView.js`.
+- Saving the edit-game form returns to that game's page; the commander image
+  lookup is capped at 3 seconds.
