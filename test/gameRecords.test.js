@@ -234,11 +234,13 @@ test('a half-filled opponent on quick log comes back to the dashboard with an er
     ...opponentFields([{ name: 'OnlyAName', deck: '' }]),
     result: 'win',
   });
-  assert.equal(res.status, 302);
-  assert.equal(res.location, '/dashboard?logError=1');
+  assert.equal(res.status, 400);
   assert.equal(await GameRecord.countDocuments(), before);
-  const dash = await alice.request('GET', res.location);
-  assert.match(dash.text, /That game wasn't saved/);
+  assert.match(res.text, /That game wasn't saved/);
+  // What was typed comes back, so nothing has to be re-entered.
+  assert.match(res.text, /value="OnlyAName"/);
+  assert.match(res.text, new RegExp(`value="${aggro._id}" selected`));
+  assert.match(res.text, /value="win" required checked|value="win"[^>]*checked/);
 });
 
 test('blank opponent rows are dropped, not rejected', async () => {

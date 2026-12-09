@@ -6,6 +6,7 @@ import { listMemberGroups } from '../lib/playgroups.js';
 import { gamesToCsv } from '../lib/gameCsv.js';
 import { parseCardNotes } from '../lib/cardPerformance.js';
 import { groupCards } from '../lib/cardInsights.js';
+import { renderDashboard } from './dashboard.js';
 
 const router = express.Router();
 
@@ -138,8 +139,19 @@ router.post('/game-records', requireAuth, async (req, res, next) => {
     const input =
       (await resolveGameInput({ ...fields, playgroupId: req.body.playgroup_id }, req.currentUser._id)) ??
       (req.body.playgroup_id ? await resolveGameInput(fields, req.currentUser._id) : null);
-    // The dashboard shows a short error for this flag; nothing is saved.
-    if (!input) return res.redirect('/dashboard?logError=1');
+    // Nothing is saved: re-render the dashboard with what was typed, so a
+    // phone user fixes one field instead of starting over.
+    if (!input) {
+      return renderDashboard(req, res, {
+        status: 400,
+        form: {
+          deckId: req.body.deck_id,
+          result: req.body.result,
+          playgroupId: req.body.playgroup_id,
+          opponents: echoOpponents(req.body),
+        },
+      });
+    }
 
     const record = await GameRecord.create({
       user: req.currentUser._id,

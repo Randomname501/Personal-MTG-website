@@ -18,16 +18,25 @@
         <div class="form-group">
           <label for="opponent_name_{{@index}}">Name</label>
           <input type="text" id="opponent_name_{{@index}}"
-                 name="opponents[{{@index}}][name]" value="{{this.name}}" />
+                 name="opponents[{{@index}}][name]" list="opponent-names" autocomplete="off" value="{{this.name}}" />
         </div>
         <div class="form-group">
           <label for="opponent_deck_{{@index}}">Deck</label>
           <input type="text" id="opponent_deck_{{@index}}"
-                 name="opponents[{{@index}}][deck]" value="{{this.deck}}" />
+                 name="opponents[{{@index}}][deck]" list="opponent-decks" autocomplete="off" value="{{this.deck}}" />
         </div>
       </fieldset>
     {{/each}}
   </div>
+
+  {{!-- Suggestions from the user's past games (dashboard only; on the edit form
+        the list attributes point at nothing, which browsers ignore). --}}
+  {{#if opponentNames.length}}
+    <datalist id="opponent-names">{{#each opponentNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+  {{/if}}
+  {{#if opponentDecks.length}}
+    <datalist id="opponent-decks">{{#each opponentDecks}}<option value="{{this}}"></option>{{/each}}</datalist>
+  {{/if}}
 
   {{!-- Cloned by opponent-fields.js; __i__ is replaced with the new row index. --}}
   <template class="opponent-template">
@@ -35,11 +44,11 @@
       <legend>Opponent</legend>
       <div class="form-group">
         <label for="opponent_name___i__">Name</label>
-        <input type="text" id="opponent_name___i__" name="opponents[__i__][name]" />
+        <input type="text" id="opponent_name___i__" name="opponents[__i__][name]" list="opponent-names" autocomplete="off" />
       </div>
       <div class="form-group">
         <label for="opponent_deck___i__">Deck</label>
-        <input type="text" id="opponent_deck___i__" name="opponents[__i__][deck]" />
+        <input type="text" id="opponent_deck___i__" name="opponents[__i__][deck]" list="opponent-decks" autocomplete="off" />
       </div>
     </fieldset>
   </template>

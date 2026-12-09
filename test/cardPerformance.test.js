@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCardNotes, getCardPerformance } from '../lib/cardPerformance.js';
+import { parseCardNotes, getCardPerformance, flaggedByDeck } from '../lib/cardPerformance.js';
 
 const deck = [
   { scryfallId: 'a', name: 'Sol Ring' },
@@ -59,4 +59,19 @@ test('getCardPerformance tallies deck cards and orders notes newest-first', () =
   assert.equal(perf[1].bad, 1);
   assert.equal(perf[1].notes[0].note, 'slow');
   assert.equal(perf.length, 2); // the cut card 'x' is not on the deck view
+});
+
+test('flaggedByDeck lists only decks with cards rated Replace, most-flagged first', () => {
+  const decks = [
+    { _id: 'd1', name: 'Golgari', cards: [{ scryfallId: 'a', name: 'Cultivate' }, { scryfallId: 'b', name: 'Opt' }, { scryfallId: 'c', name: 'Bolt' }] },
+    { _id: 'd2', name: 'Clean', cards: [{ scryfallId: 'a', name: 'Cultivate' }] },
+  ];
+  const games = [
+    { deck: 'd1', createdAt: '2026-01-01', cardNotes: [{ scryfallId: 'b', rating: 'replace' }, { scryfallId: 'a', rating: 'good' }] },
+    { deck: 'd1', createdAt: '2026-01-02', cardNotes: [{ scryfallId: 'c', rating: 'replace' }, { scryfallId: 'b', rating: 'replace' }] },
+    { deck: 'd1', createdAt: '2026-01-03', cardNotes: [{ scryfallId: 'gone', name: 'Cut card', rating: 'replace' }] },
+  ];
+  assert.deepEqual(flaggedByDeck(decks, games), [
+    { _id: 'd1', name: 'Golgari', count: 2, names: ['Opt', 'Bolt'], more: 0 },
+  ]);
 });

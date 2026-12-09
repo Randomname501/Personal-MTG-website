@@ -1,106 +1,145 @@
-<main>
-  <div class="welcome-message">Welcome, {{user.username}}</div>
+<main class="dash">
+  <h1 class="dash__title">Welcome, {{user.username}}</h1>
 
-  {{#if summary.totalGames}}
-    <section class="stats-summary">
-      <h2>Your Stats</h2>
-      <div class="stat-grid">
-        <div class="stat"><span class="stat__num">{{summary.winRate}}%</span><span class="stat__label">Win Rate</span></div>
-        <div class="stat"><span class="stat__num">{{summary.wins}}&ndash;{{summary.losses}}&ndash;{{summary.draws}}</span><span class="stat__label">W&ndash;L&ndash;D</span></div>
-        <div class="stat"><span class="stat__num">{{summary.totalGames}}</span><span class="stat__label">Games</span></div>
-        {{#if summary.bestDeck}}
-          <div class="stat"><span class="stat__num">{{summary.bestDeck.name}}</span><span class="stat__label">Best Deck ({{summary.bestDeck.winRate}}%)</span></div>
-        {{/if}}
-      </div>
+  <div class="dash__body">
+    <section class="db-panel dash-log" id="log" aria-labelledby="log-heading">
+      <h2 id="log-heading" class="dash__heading">Log a game</h2>
+      {{#if logError}}
+        <p class="error-message" role="alert" tabindex="-1" autofocus>That game wasn't saved. Choose a result, and give each opponent both a name and a deck, or clear the row.</p>
+      {{/if}}
+      {{#if decks.length}}
+        <form action="/game-records" method="POST" class="game-record-form">
+          <div class="form-group">
+            <label for="deck_id">Deck</label>
+            <select name="deck_id" id="deck_id" required>
+              {{#each decks}}
+                <option value="{{this._id}}" {{#if (eq this._id ../selectedDeck)}}selected{{/if}}>{{this.name}}</option>
+              {{/each}}
+            </select>
+          </div>
+
+          <fieldset class="result-picker">
+            <legend>Result</legend>
+            <div class="result-picker__choices">
+              <label class="result-choice result-choice--win"><input type="radio" name="result" value="win" required {{#if (eq selectedResult "win")}}checked{{/if}} /> Win</label>
+              <label class="result-choice result-choice--loss"><input type="radio" name="result" value="loss" {{#if (eq selectedResult "loss")}}checked{{/if}} /> Loss</label>
+              <label class="result-choice result-choice--draw"><input type="radio" name="result" value="draw" {{#if (eq selectedResult "draw")}}checked{{/if}} /> Draw</label>
+            </div>
+          </fieldset>
+
+          {{> opponentFields opponents=opponents maxOpponents=maxOpponents opponentNames=opponentNames opponentDecks=opponentDecks}}
+
+          {{#if playgroups.length}}
+            <div class="form-group">
+              <label for="playgroup_id">Playgroup (optional)</label>
+              <select name="playgroup_id" id="playgroup_id">
+                <option value="">None</option>
+                {{#each playgroups}}
+                  <option value="{{this._id}}" {{#if (eq this._id ../selectedPlaygroup)}}selected{{/if}}>{{this.name}}</option>
+                {{/each}}
+              </select>
+            </div>
+          {{/if}}
+          <button type="submit" class="db-btn db-btn--accent dash-log__submit">Log game</button>
+        </form>
+      {{else}}
+        <p class="db-hint">Make a deck first, then log games with it.</p>
+        <a href="/decks/new" class="db-btn db-btn--accent">Create your first deck</a>
+      {{/if}}
     </section>
-  {{/if}}
 
-  {{#if requesters.length}}
-    <section class="deck-section">
-      <h2>Friend requests</h2>
-      <ul class="profile-list">
-        {{#each requesters}}
-          <li><a href="{{profilePath this.username}}">{{this.username}}</a>
-            <form action="{{profilePath this.username}}/accept" method="POST" style="display:inline"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="button">Accept</button></form>
-            <form action="{{profilePath this.username}}/decline" method="POST" style="display:inline"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="button cancel-button">Decline</button></form>
+    <div class="dash__side">
+      <section class="db-panel" aria-labelledby="flagged-heading">
+        <h2 id="flagged-heading" class="dash__heading">Cards to replace</h2>
+        {{#if flagged.length}}
+          <ul class="dash-list">
+            {{#each flagged}}
+              <li>
+                <a class="dash-flag" href="/decks/{{this._id}}">
+                  <span class="dash-flag__deck">{{this.name}}</span>
+                  <span class="dash-flag__count"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{this.count}}</span>
+                  <span class="dash-flag__cards">{{#each this.names}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}{{#if this.more}} and {{this.more}} more{{/if}}</span>
+                </a>
+              </li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p class="db-hint">Nothing flagged yet. Mark a card Replace on a game page and it shows up here.</p>
+        {{/if}}
+      </section>
+
+      <section class="db-panel" aria-labelledby="recent-heading">
+        <div class="dash__head">
+          <h2 id="recent-heading" class="dash__heading">Recent games</h2>
+          <a href="/game-records" class="dash__more">All games</a>
+        </div>
+        {{#if recentGames.length}}
+          <ul class="dash-list">
+            {{#each recentGames}}
+              <li>
+                <a class="dash-game" href="/game-records/{{this._id}}">
+                  <span class="dash-game__result result-{{this.result}}">{{this.result}}</span>
+                  <span class="dash-game__deck">{{#if this.deck}}{{this.deck.name}}{{else}}Deleted deck{{/if}}</span>
+                  <span class="dash-game__meta">{{formatDate this.createdAt}}{{#if this.opponents.length}} &middot; vs {{formatOpponents this.opponents}}{{/if}}</span>
+                  {{#if this.toRate}}<span class="dash-game__rate">Rate cards</span>{{/if}}
+                </a>
+              </li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p class="db-hint">No games yet. Your last five show up here.</p>
+        {{/if}}
+      </section>
+
+      {{#if requesters.length}}
+        <section class="db-panel" aria-labelledby="requests-heading">
+          <h2 id="requests-heading" class="dash__heading">Friend requests</h2>
+          <ul class="dash-list">
+            {{#each requesters}}
+              <li class="dash-request">
+                <a href="{{profilePath this.username}}">{{this.username}}</a>
+                <span class="dash-request__actions">
+                  <form action="{{profilePath this.username}}/accept" method="POST"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="db-btn db-btn--accent">Accept</button></form>
+                  <form action="{{profilePath this.username}}/decline" method="POST"><input type="hidden" name="back" value="/dashboard" /><button type="submit" class="db-btn">Decline</button></form>
+                </span>
+              </li>
+            {{/each}}
+          </ul>
+        </section>
+      {{/if}}
+    </div>
+  </div>
+
+  <section class="db-panel dash-decks" aria-labelledby="decks-heading">
+    <div class="dash__head">
+      <h2 id="decks-heading" class="dash__heading">My decks</h2>
+      <div class="dash-decks__tools">
+        {{#if decks.length}}
+          <form action="/dashboard" method="GET" class="dash-sort">
+            {{> deckSortField}}
+            <button type="submit" class="db-btn">Sort</button>
+          </form>
+        {{/if}}
+        <a href="/decks/new" class="db-btn db-btn--accent">New deck</a>
+      </div>
+    </div>
+    {{#if decks.length}}
+      <ul class="dash-decks__grid">
+        {{#each decks}}
+          <li class="dash-deck">
+            {{#if this.commanderImageUrl}}
+              <div class="dash-deck__art">
+                <img src="{{this.commanderImageUrl}}" alt="" loading="lazy" />
+                {{#if this.partnerImageUrl}}<img src="{{this.partnerImageUrl}}" alt="" loading="lazy" />{{/if}}
+              </div>
+            {{/if}}
+            <h3 class="dash-deck__name"><a href="/decks/{{this._id}}">{{this.name}}</a></h3>
+            <p class="dash-deck__format">{{this.format}}{{#if this.commander}} &middot; {{this.commander}}{{/if}}</p>
           </li>
         {{/each}}
       </ul>
-    </section>
-  {{/if}}
-
-<section class="deck-section">
-    <div class="deck-section__head">
-      <h2>My Decks</h2>
-      <a href="/decks/new" class="button">+ New Deck</a>
-    </div>
-    {{#if decks.length}}
-      <form action="/dashboard" method="GET" class="filter-bar">
-        {{> deckSortField}}
-        <button type="submit" class="submit-button">Apply</button>
-      </form>
-    {{/if}}
-    <div class="deck-grid">
-      {{#each decks}}
-        <div class="deck-card">
-          {{#if this.commanderImageUrl}}
-            <div class="deck-card__commanders">
-              <img class="deck-card__commander" src="{{this.commanderImageUrl}}" alt="{{this.commander}}" />
-              {{#if this.partnerImageUrl}}<img class="deck-card__commander" src="{{this.partnerImageUrl}}" alt="{{this.partner}}" />{{/if}}
-            </div>
-          {{/if}}
-          <h3><a href="/decks/{{this._id}}">{{this.name}}</a></h3>
-          <p>Format: {{this.format}}</p>
-          <a href="/decks/{{this._id}}" class="view-deck-button">View stats</a>
-        </div>
-      {{else}}
-        <p>You haven't added any decks yet.</p>
-      {{/each}}
-    </div>
-  </section>
-
-  <section class="deck-section">
-    <div class="deck-section__head">
-      <h2>Enter Game Records</h2>
-      <a href="/game-records">View match history</a>
-    </div>
-    {{#if logError}}
-      <p class="error-message" role="alert">That game wasn't saved. Pick a deck and a result, and give each opponent you list both a name and a deck.</p>
-    {{/if}}
-    {{#if decks.length}}
-    <form action="/game-records" method="POST" class="game-record-form">
-      <div class="form-group">
-        <label for="deck_id">Deck:</label>
-        <select name="deck_id" id="deck_id" required>
-          {{#each decks}}
-            <option value="{{this._id}}">{{this.name}}</option>
-          {{/each}}
-        </select>
-      </div>
-      {{> opponentFields opponents=blankOpponents maxOpponents=maxOpponents}}
-      <div class="form-group">
-        <label for="result">Result:</label>
-        <select name="result" id="result" required>
-          <option value="win">Win</option>
-          <option value="loss">Loss</option>
-          <option value="draw">Draw</option>
-        </select>
-      </div>
-      {{#if playgroups.length}}
-      <div class="form-group">
-        <label for="playgroup_id">Playgroup (optional):</label>
-        <select name="playgroup_id" id="playgroup_id">
-          <option value="">None</option>
-          {{#each playgroups}}
-            <option value="{{this._id}}">{{this.name}}</option>
-          {{/each}}
-        </select>
-      </div>
-      {{/if}}
-      <button type="submit" class="submit-button">Submit Game Record</button>
-    </form>
     {{else}}
-      <p>Add a deck above before logging a game.</p>
+      <p class="db-hint">No decks yet.</p>
     {{/if}}
   </section>
 </main>
